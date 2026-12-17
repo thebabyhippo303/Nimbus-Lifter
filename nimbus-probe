@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+umask 077
+root=$(dirname -- "$(readlink -f -- "$0")")
+(cd "$root" && sha256sum --check --strict --quiet SHA256SUMS) || exit 2
+if [ "${1:-}" = --verify ]; then echo "Nimbus Lifter files verified"; exit 0; fi
+export NIMBUS_SOURCE_ROOT="$root" NIMBUS_TOOL_ROOT="$root" PYTHONDONTWRITEBYTECODE=1 PYTHONHASHSEED=0
+unset PYTHONPATH PYTHONHOME
+venv="${XDG_DATA_HOME:-${HOME:-}/.local/share}/nimbus-lifter/venv/bin/python"
+if [ -z "${NIMBUS_GBA_PYTHON:-}" ] && [ -x "$venv" ]; then export NIMBUS_GBA_PYTHON="$venv"; fi
+exec python3 -I -B "$root/tools/nimbus-lifter/probe.py" "$@"

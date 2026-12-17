@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "policy": "Conservative summaries. A wildcard includes all CPUState, memory and hooks; no unlisted helper is assumed pure. Narrow summaries require runtime review and gates.",
+  "groups": [
+    {
+      "names": ["ppc_approx_reciprocal", "ppc_approx_rsqrt", "ppc_add_overflowed", "ppc_trap_condition", "ppc_ram_offset", "ppc_f64_bits_", "ppc_f64_value_", "ppc_classify_f32_", "ppc_classify_f64_"],
+      "reads": [], "writes": [], "may_raise": false, "may_dispatch": false, "gather_pipe": false
+    },
+    {
+      "names": ["ppc_set_xer_ov"],
+      "reads": ["xer"], "writes": ["xer"], "may_raise": false, "may_dispatch": false, "gather_pipe": false
+    },
+    {
+      "names": ["ppc_store_clears_reservation"],
+      "reads": ["reserve_addr", "reserve_valid"], "writes": ["reserve_valid"],
+      "may_raise": false, "may_dispatch": false, "gather_pipe": false
+    },
+    {
+      "names": ["ppc_single_result_", "ppc_fadds_fast_", "ppc_fsubs_fast_", "ppc_fmuls_fast_", "ppc_fcmp_fast_", "ppc_fma_fast_"],
+      "reads": ["fpr", "ps1", "fpscr", "msr", "pc", "srr0", "srr1", "exception", "program_exception"],
+      "writes": ["fpr", "ps1", "fpscr", "cr", "msr", "pc", "srr0", "srr1", "exception", "program_exception", "host_fp_environment"],
+      "may_raise": true, "may_dispatch": false, "gather_pipe": false
+    },
+    {
+      "names": ["ppc_memory_fence"],
+      "reads": ["memory"], "writes": ["memory"], "may_raise": false, "may_dispatch": false, "gather_pipe": true
+    },
+    {
+      "names": ["ppc_set_mem_write_journal", "ppc_set_mem_write_counter", "cpu_init", "cpu_alloc_mem2", "cpu_free", "cpu_reset", "ppc_mem_read64_slow", "ppc_mem_read32_slow", "ppc_mem_read16_slow", "ppc_mem_read8_slow", "ppc_mem_write64_slow", "ppc_mem_write32_slow", "ppc_mem_write16_slow", "ppc_mem_write8_slow", "ppc_stwcx_op", "ppc_take_exception", "ppc_program_exception", "ppc_system_call_exception", "ppc_dsi_exception", "ppc_alignment_exception", "ppc_fp_available", "ppc_fp_available_inline", "ppc_fallback_instruction", "ppc_host_call", "ppc_native_region_available", "ppc_mftb", "ppc_mfspr", "ppc_mtspr", "ppc_rfi", "ppc_dcbz_l", "ppc_psq_load", "ppc_psq_store", "ppc_psq_load_inline", "ppc_psq_store_inline", "ppc_eciwx", "ppc_ecowx", "ppc_tlbie", "ppc_lswx", "ppc_cache_control", "mem_read8", "mem_read16", "mem_read32", "mem_read64", "mem_write8", "mem_write16", "mem_write32", "mem_write64", "mem_write8_nogp", "mem_write16_nogp", "mem_write32_nogp", "mem_write64_nogp", "mem_read8_io", "mem_read16_io", "mem_read32_io", "mem_read64_io", "mem_write8_io", "mem_write16_io", "mem_write32_io", "mem_write64_io"],
+      "reads": ["*"], "writes": ["*"], "may_raise": true, "may_dispatch": true, "gather_pipe": true
+    },
+    {
+      "names": ["ppc_fres", "ppc_frsqrte", "ppc_ps_res", "ppc_ps_rsqrte", "ppc_fma_slow", "ppc_fctiw", "ppc_fcmp_slow", "ppc_fadds_slow", "ppc_fsubs_slow", "ppc_fmuls_slow", "ppc_fdivs", "ppc_fadd", "ppc_fsub", "ppc_fmul", "ppc_fdiv", "ppc_frsp", "ppc_ps_add_op", "ppc_ps_sub_op", "ppc_ps_mul_op", "ppc_ps_div_op", "ppc_ps_madd_op", "ppc_ps_madds0", "ppc_ps_madds1", "ppc_ps_sum0", "ppc_ps_sum1", "ppc_ps_muls0", "ppc_ps_muls1", "ppc_ps_res_op", "ppc_ps_rsqrte_op", "ppc_fpscr_updated", "ppc_fpscr_control_updated", "ppc_mtfsb0_op", "ppc_mtfsb1_op", "ppc_set_fp_status_exact", "ppc_fadds_ool", "ppc_fsubs_ool", "ppc_fmuls_ool", "ppc_fcmp_ool", "ppc_fma_ool", "ppc_fadds", "ppc_fsubs", "ppc_fmuls", "ppc_fcmp", "ppc_fma"],
+      "reads": ["fpr", "ps1", "fpscr", "msr", "pc", "srr0", "srr1", "exception", "program_exception"],
+      "writes": ["fpr", "ps1", "fpscr", "cr", "msr", "pc", "srr0", "srr1", "exception", "program_exception", "host_fp_environment"],
+      "may_raise": true, "may_dispatch": false, "gather_pipe": false
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+--- a/sagas_dc.h
++++ b/sagas_dc.h
+@@ -84,9 +84,31 @@
+     return 1;
+ }
+-static inline __attribute__((always_inline)) int sagas_dc_try(CPUState* ctx, u32 target, void (*fn)(CPUState*), u32 ret) {
+-    if (__builtin_expect(!sagas_dc_allow[(target - DOLRECOMP_LOOKUP_BASE) >> 2], 0)) {
+-        const unsigned h = sagas_dc_hy[(target - DOLRECOMP_LOOKUP_BASE) >> 2];
+-        if (h) return sagas_dc_hy_call(ctx, target, h, ret);
+-        return sagas_dc_leaf[(target - DOLRECOMP_LOOKUP_BASE) >> 2] ? sagas_dc_leaf_call(ctx, target, ret) : 0;
++/* Nimbus dc-site (2026-10-27): the three per-word tables a direct call consulted on every call (sagas_dc_allow 790 KB,
++   sagas_dc_hy 1.6 MB, sagas_dc_leaf 790 KB, one random line each) are read once per CALL SITE into a verdict kept in
++   a static next to the site: generated callee / matched-C callee (with its sagas_dc_hy word) / leaf / nothing. The
++   tables are fixed after their fills; every fill bumps sagas_dc_ver (sagas_dc_leaf.c, sagas_tree_dispatch.c), and a
++   site whose verdict is older re-reads the tables. The decisions are exactly the per-call reads' (the verdict is a
++   pure function of the tables and the site's constant target); only where they are read changes. */
++extern u32 sagas_dc_ver;
++typedef struct { u32 ver; u32 h; } sagas_dc_site_t;   /* h: kind << 16 | sagas_dc_hy word (SDC_HY) */
++enum { SDC_NONE = 0u, SDC_GEN = 1u, SDC_HY = 2u, SDC_LEAF = 3u };
++static inline __attribute__((always_inline)) u32 sagas_dc_site_resolve(u32 target, sagas_dc_site_t* s) {
++    const u32 w = (target - DOLRECOMP_LOOKUP_BASE) >> 2;
++    u32 h;
++    if (sagas_dc_allow[w]) h = SDC_GEN << 16;
++    else if (sagas_dc_hy[w]) h = (SDC_HY << 16) | sagas_dc_hy[w];
++    else h = sagas_dc_leaf[w] ? (SDC_LEAF << 16) : (SDC_NONE << 16);
++    s->h = h; s->ver = sagas_dc_ver;
++    return h;
++}
++static inline __attribute__((always_inline)) int sagas_dc_try_s(CPUState* ctx, u32 target, void (*fn)(CPUState*), u32 ret, sagas_dc_site_t* s) {
++    u32 h = s->h;
++    if (__builtin_expect(s->ver != sagas_dc_ver, 0)) h = sagas_dc_site_resolve(target, s);
++    if (__builtin_expect((h >> 16) != SDC_GEN, 0)) {
++        if ((h >> 16) == SDC_HY) {
++            const unsigned hv = h & 0xFFFFu;
++            return sagas_dc_hy_call(ctx, target, hv, ret);
++        }
++        return (h >> 16) == SDC_LEAF ? sagas_dc_leaf_call(ctx, target, ret) : 0;
+     }
+     if (sagas_dc_depth >= SAGAS_DC_MAX_DEPTH || ctx->downcount <= -(s64)SAGAS_DC_BUDGET) return 0;
+@@ -100,4 +122,9 @@
+     return ctx->pc == ret && !ctx->exception && ctx->downcount > -(s64)SAGAS_DC_BUDGET;
+ }
++/* the per-call form, kept for callers that have no site */
++static inline __attribute__((always_inline)) int sagas_dc_try(CPUState* ctx, u32 target, void (*fn)(CPUState*), u32 ret) {
++    sagas_dc_site_t s = {0u, 0u};
++    return sagas_dc_try_s(ctx, target, fn, ret, &s);
++}
+ /* core-opt opt4: lfs/lfsu/lfsx/psq scalar loads. A normal single (exponent 1..254) widens to
+    exactly the double that nimbus_f64_from_f32_bits builds bit by bit; NaN/Inf/denormals keep it. */
+@@ -106,5 +133,5 @@
+     return nimbus_f64_from_f32_bits(bits);
+ }
+-#define SAGAS_DC_TRY(ctx, target, fn, ret) sagas_dc_try((ctx), (target), (fn), (ret))
++#define SAGAS_DC_TRY(ctx, target, fn, ret) ({ static sagas_dc_site_t sagas_dc_site__; sagas_dc_try_s((ctx), (target), (fn), (ret), &sagas_dc_site__); })
+
+ /* ---- code generator (tools/cg): value-based FP fast paths --------------------------------
+@@ -181,12 +208,17 @@
+    returned to RET): the site returns to the dispatcher as before. -DCG_CP_NO_ICALL turns it off. */
+ #define CP_SD_WORDS ((DOLRECOMP_LOOKUP_PAGES << DOLRECOMP_LOOKUP_PAGE_SHIFT) >> 2)
+-typedef struct { u32 t; void (*f)(CPUState*); } cp_ic_t;
++typedef struct { u32 t; void (*f)(CPUState*); u32 ver; u32 h; } cp_ic_t;   /* dc-site: + the verdict (ver, h) for t */
+ void (*cp_icall_miss(u32 target, cp_ic_t* ic))(CPUState*);
+ static inline __attribute__((always_inline)) int cp_icall_body(CPUState* ctx, u32 target, u32 ret, cp_ic_t* ic) {
+     const u32 w = (target - DOLRECOMP_LOOKUP_BASE) >> 2;
+     if (__builtin_expect(w >= CP_SD_WORDS || (target & 3u), 0)) return 0;
+-    if (__builtin_expect(!sagas_dc_allow[w], 0))
+-        return sagas_dc_leaf[w] ? sagas_dc_leaf_call(ctx, target, ret) : 0;
+-    void (*fn)(CPUState*) = __builtin_expect(ic->t == target, 1) ? ic->f : cp_icall_miss(target, ic);
++    if (__builtin_expect(ic->t != target || ic->ver != sagas_dc_ver, 0)) {   /* dc-site: the tables once per target per site */
++        if (sagas_dc_allow[w]) { ic->h = SDC_GEN << 16; (void)cp_icall_miss(target, ic); }   /* sets ic->t and ic->f */
++        else { ic->t = target; ic->f = 0; ic->h = sagas_dc_leaf[w] ? (SDC_LEAF << 16) : (SDC_NONE << 16); }
++        ic->ver = sagas_dc_ver;
++    }
++    if (__builtin_expect((ic->h >> 16) != SDC_GEN, 0))
++        return (ic->h >> 16) == SDC_LEAF ? sagas_dc_leaf_call(ctx, target, ret) : 0;
++    void (*fn)(CPUState*) = ic->f;
+     if (__builtin_expect(!fn, 0)) return 0;
+     if (sagas_dc_depth >= SAGAS_DC_MAX_DEPTH || ctx->downcount <= -(s64)SAGAS_DC_BUDGET) return 0;
+--- a/sagas_dc_leaf.c
++++ b/sagas_dc_leaf.c
+@@ -4,4 +4,6 @@
+ #define SD_WORDS ((DOLRECOMP_LOOKUP_PAGES << DOLRECOMP_LOOKUP_PAGE_SHIFT) >> 2)
+ unsigned char sagas_dc_leaf[SD_WORDS];
++/* dc-site (sagas_dc.h): the direct-call tables' version; bumped by every fill of sagas_dc_leaf / sagas_dc_hy / sagas_dc_allow */
++__attribute__((visibility("default"))) u32 sagas_dc_ver = 1;
+ extern const unsigned hy_repl_count;
+ extern const u32 hy_repl_addrs[];
+@@ -21,4 +23,5 @@
+         if (!y) sagas_dc_leaf[w] = 1;
+     }
++    sagas_dc_ver++;
+ }
+ int sagas_cg_inline = 1;
+@@ -49,5 +52,5 @@
+     const char* e = getenv("SAGAS_DC_HY");
+     memset(sagas_dc_hy, 0, sizeof sagas_dc_hy);
+-    if (e && *e == '0') return;
++    if (e && *e == '0') { sagas_dc_ver++; return; }
+     for (unsigned i = 0; i < hy_repl_count && i < 0x7FFFu; i++) {
+         u32 a = hy_repl_addrs[i], w = (a - DOLRECOMP_LOOKUP_BASE) >> 2;
+@@ -58,4 +61,5 @@
+         sagas_dc_hy[w] = (unsigned short)((i + 1) | (sagas_hybrid_has_calls[i] ? 0x8000u : 0));
+     }
++    sagas_dc_ver++;
+ }
+ /* same contract as sagas_dc_leaf_call -> sagas_hybrid_dc_call for an enabled replacement */
+@@ -77,10 +81,14 @@
+    directly instead of going through sagas_dispatch for every guest callee of matched C. */
+ __attribute__((visibility("default"))) void (*sagas_dc_generated(u32 pc))(CPUState*) {
+-    static struct { u32 pc; void (*fn)(CPUState*); } cache[8192];
++    /* dc-site: the answer (allowed generated function, or none) is cached per pc with the tables' version, so a hit
++       reads no table; the cache is 64-byte aligned (16-byte entries never straddle a line) */
++    static struct { u32 pc; u32 ver; void (*fn)(CPUState*); } cache[8192] __attribute__((aligned(64)));
+     const u32 w = (pc - DOLRECOMP_LOOKUP_BASE) >> 2;
+-    if ((pc & 3u) || w >= SD_WORDS || !sagas_dc_allow[w]) return 0;
++    if ((pc & 3u) || w >= SD_WORDS) return 0;
+     const unsigned k = w & 8191u;
+-    if (cache[k].pc != pc || !cache[k].fn) { cache[k].fn = dolrecomp_find_original(pc); cache[k].pc = pc; }
+-    return cache[k].fn;
++    if (__builtin_expect(cache[k].pc == pc && cache[k].ver == sagas_dc_ver, 1)) return cache[k].fn;
++    void (*fn)(CPUState*) = sagas_dc_allow[w] ? dolrecomp_find_original(pc) : 0;
++    cache[k].pc = pc; cache[k].ver = sagas_dc_ver; cache[k].fn = fn;
++    return fn;
+ }
+ /* inc-fp: inline FP fast paths on (host: FPSCR status off) */

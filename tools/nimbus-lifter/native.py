@@ -1,0 +1,160 @@
+# Copyright (c) 2026 The Nimbus Project. All rights reserved.
+"""Standalone Linux CPU modules. Platform hosts supply their own device callbacks."""
+import concurrent.futures
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import tempfile
+
+
+def digest(path):
+    with open(path, 'rb') as handle:
+        return hashlib.file_digest(handle, 'sha256').hexdigest()
+
+
+def compilation_units(folder, *, unity=False):
+    names = (folder / "MANIFEST.txt").read_text().splitlines()
+    if not names or len(set(names)) != len(names):
+        raise ValueError("empty or repeated compilation unit")
+    for name in names:
+        p = folder / name
+        pattern = r"(?:unity/)?[a-zA-Z0-9_.-]+\.c" if unity else r"[a-zA-Z0-9_.-]+\.c"
+        if (not re.fullmatch(pattern, name) or not p.is_file() or p.is_symlink()
+                or not p.resolve().is_relative_to(folder.resolve())):
+            raise ValueError("invalid compilation unit: " + name)
+        yield p
+
+
+def prepare_sources(target, module_id, folder, runtime, output, *, processor=None):
+    """Publish sources + CPU support with only relative paths. Use one plan for make and --compile."""
+    iop = processor=='iop'
+    vector_only = processor in ('vu0','vu1')
+    cpu_dir = {'gc':'nimbus-cpu-r2', 'gba':'nimbus-cpu-agb',
+               'psp':'nimbus-cpu-psp', 'ps2':'nimbus-cpu-ps2'}[target]
+    cpu = runtime/cpu_dir
+    support = output/'cpu'
+    for subdir in ('include','src'):
+        for f in sorted((cpu/subdir).rglob('*')):
+            if not f.is_file() or f.suffix not in ('.h','.inc','.c'):
+                continue
+            if target=='psp' and f.name=='nimbus_psp_mem.c':
+                continue
+            if (target=='ps2' and (vector_only or iop) and f.suffix=='.c'):
+                continue
+            if (target=='ps2' and f.suffix=='.c' and
+                    f.name not in ('nimbus_ps2_mmi.c','nimbus_ps2_vu0.c')):
+                continue
+            copy = support/f.relative_to(cpu)
+            copy.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(f,copy)
+    flags=['-std=gnu11','-fPIC','-Icpu/include','-Icpu/src','-I.']
+    if folder!=output:
+        flags.append('-I'+str(folder.relative_to(output)))
+    if target in ('gc','gba'):
+        flags.extend(['-ffp-contract=off','-fno-fast-math','-fwrapv','-fno-strict-aliasing'])
+    else:
+        flags.extend(shlex.split((cpu/'determinism.flags').read_text()))
+    exports=['nimbus_get_module' if target=='gc' else
+             'nimbus_'+('iop' if iop else 'agb' if target=='gba' else target)+'_get_module']
+    if target=='gc' and not (folder/'MANIFEST.txt').is_file():
+        from recomp.backend.module import emit
+        doc=json.loads((folder/'manifest.json').read_text())
+        (folder/'module.c').write_text(emit(doc,module_id))
+        units=[folder/'unity'/b['file'] for b in doc['batches']]
+        units.extend(folder/name for name in ('dispatch.c','replacements.c','module.c'))
+    else:
+        units=list(compilation_units(folder,unity=target=='gc'))
+    if target=='gc':
+        flags.append('-DNIMBUS_NO_FASTMEM')
+    if target=='gba':
+        # Use the caller's module ID. Do not depend on a game default in the ABI shim.
+        adapter=runtime/'nimbus-agb/core/agb_native_module.c'
+        text=adapter.read_text()
+        text=re.sub(r'(?m)^#define NIMBUS_AGB_CORE_GAME "[^"]*"$',
+                    '#define NIMBUS_AGB_CORE_GAME "'+module_id+'"',text)
+        (support/'src/agb_native_module.c').write_text(text)
+    if target=='ps2':
+        # A non-AVX host uses the existing scalar path for VU0 macro FMAC.
+        # Keep processor flags and ABI choices with the downstream builder.
+        (support/'include/portable_vu.h').write_text(
+            '#if (defined(__i386__) || defined(__x86_64__)) && !defined(__AVX__)\n'
+            '#ifndef NIMBUS_PS2_VU0_SCALAR\n#define NIMBUS_PS2_VU0_SCALAR 1\n#endif\n#endif\n')
+        flags.extend(['-include','portable_vu.h'])
+        if vector_only:
+            exports.clear()
+        for vu in ('vu0','vu1'):
+            if any((folder/(vu+'_'+mode+'.c')).is_file() for mode in ('native','aot')):
+                exports.append('nimbus_ps2_'+vu+'_aot')
+        if vector_only or len(exports)>1:
+            hle=runtime/'nimbus-ps2-hle/src'
+            for name in ('ps2_hle.h','ps2_vu1_native.h','ps2_vu1_model.h'):
+                shutil.copyfile(hle/name,support/'src'/name)
+            model=digest(hle/'ps2_vu1_model.h')[:16]
+            (support/'include/model_id.h').write_text('#define NIMBUS_PS2_VU1_MODEL_ID "'+model+'"\n')
+            flags.extend(['-include','model_id.h'])
+        if iop and folder==output/'iop/lift':
+            units.append(output/'iop/iop_link.c')
+        if (folder/'iop/lift').is_dir():
+            units.extend(compilation_units(folder/'iop/lift'))
+            units.append(folder/'iop/iop_link.c')
+            exports.append('nimbus_iop_get_module')
+    if not vector_only and not iop:
+        units.extend(sorted((support/'src').glob('*.c')))
+    files=[str(p.relative_to(output)) for p in units]
+    if len(files)!=len(set(files)) or any(not re.fullmatch(r'[a-zA-Z0-9_.\-/]+\.c',n) or
+            '..' in n.split('/') or not (output/n).is_file() for n in files):
+        raise ValueError('invalid portable source list')
+    plan={'schema':1, 'target':target, 'units':files, 'exports':exports,'flags':flags}
+    (output/'build.json').write_text(json.dumps(plan,indent=2)+'\n')
+    (output/'SOURCES.txt').write_text(''.join(name+'\n' for name in files))
+    # Hardware, system services and optional overrides are supplied when a port
+    # links this relocatable object. No emulator or title shim is generated.
+    make = ['# Nimbus standalone CPU source. The developer sets CC and CFLAGS.',
+            'UNITS := $(shell cat SOURCES.txt)', 'OBJECTS := $(addprefix .obj/,$(UNITS:.c=.o))',
+            'CPU_FLAGS := '+' '.join(flags), '.PHONY: all shared', 'all: lifted.o',
+            'shared: lifted.so', 'lifted.o: $(OBJECTS)', '\t$(CC) -r -o $@ $^',
+            'lifted.so: $(OBJECTS)', '\t$(CC) -shared -o $@ $^ -lm',
+            '.obj/%.o: %.c Makefile', '\t@mkdir -p $(@D)',
+            '\t$(CC) $(CPPFLAGS) $(CFLAGS) $(CPU_FLAGS) -MMD -MP -c $< -o $@',
+            '-include $(OBJECTS:.o=.d)', '']
+    (output/'Makefile').write_text('\n'.join(make))
+    files=[f for f in output.rglob('*') if f.is_file() and
+           (f.suffix in ('.c','.h','.inc') or f.name in ('Makefile','SOURCES.txt','build.json'))]
+    (output/'SOURCE-SHA256SUMS').write_text(''.join(
+        digest(f)+'  '+f.relative_to(output).as_posix()+'\n' for f in sorted(files)))
+    return plan
+
+
+def compile_module(plan, module_id, folder, destination, jobs, cc, opt):
+    """Compile the portable output exactly as a downstream build would consume it."""
+    compiler = shutil.which(cc)
+    if compiler is None:
+        raise ValueError(f"missing compiler {cc}")
+    compiler = str(Path(compiler).absolute())
+    sources = plan['units']
+    flags = [*plan['flags'], '-'+opt]
+    destination.mkdir(parents=True, exist_ok=False)
+    binary = destination / (module_id + ".so")
+    with tempfile.TemporaryDirectory(dir=destination, prefix=".obj-") as tmp:
+        def compile_one(item):
+            idx, src = item
+            obj = Path(tmp) / f"part{idx:05d}.o"
+            subprocess.run([compiler, *flags, "-c", str(src), "-o", str(obj)], cwd=folder, check=True)
+            return obj
+        with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+            objects = list(pool.map(compile_one, enumerate(sources)))
+        result = Path(tmp) / "module.so"
+        link_checks = ['-Wl,-z,defs'] if plan['target'] in ('gc','gba') else []
+        subprocess.run([compiler, "-shared", *link_checks, "-o", str(result), *map(str, objects), "-lm"], check=True)
+        symbols = subprocess.check_output(["nm", "-D", "--defined-only", str(result)], text=True)
+        public = {s.split()[-1] for s in symbols.splitlines() if s.split()}
+        for expected in plan['exports']:
+            if expected not in public:
+                raise ValueError("missing public module export: " + expected)
+        os.replace(result, binary)
+    return binary

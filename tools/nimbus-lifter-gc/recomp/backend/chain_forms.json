@@ -1,0 +1,11549 @@
+{
+ "forms": {
+  ".long": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": .long   ",
+     [
+      "word",
+      "hex8"
+     ],
+     "\n    // embedded data"
+    ],
+    "uses": 3301,
+    "when": null
+   }
+  ],
+  "add": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": add   r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 a = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        u32 b = ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        u32 res = a + b;\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = res;\n    }"
+    ],
+    "uses": 14684,
+    "when": null
+   }
+  ],
+  "add.": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": add.   r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 a = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        u32 b = ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        u32 res = a + b;\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = res;\n        u32 cr_bits = 0;\n        s32 cr_value = (s32)ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];\n        if (cr_value < 0)  cr_bits |= 0x8u;\n        if (cr_value > 0)  cr_bits |= 0x4u;\n        if (cr_value == 0) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & 0x0FFFFFFFu) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 125,
+    "when": null
+   }
+  ],
+  "addc": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": addc   r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 a = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        u32 b = ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        u64 wide = (u64)a + (u64)b;\n        u32 res = (u32)wide;\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = res;\n        ctx->xer = (ctx->xer & ~0x20000000u) | (((u32)(wide >> 32) & 1u) << 29);\n    }"
+    ],
+    "uses": 122,
+    "when": null
+   }
+  ],
+  "adde": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": adde   r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 carry = (ctx->xer >> 29) & 1u;\n        u32 a = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        u32 b = ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        u64 wide = (u64)a + (u64)b + carry;\n        u32 res = (u32)wide;\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = res;\n        ctx->xer = (ctx->xer & ~0x20000000u) | (((u32)(wide >> 32) & 1u) << 29);\n    }"
+    ],
+    "uses": 143,
+    "when": null
+   }
+  ],
+  "addi": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": addi    r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");"
+    ],
+    "uses": 105297,
+    "when": null
+   }
+  ],
+  "addic": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": addic   r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "\n    {\n        u64 a = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        u64 b = (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        u64 res = a + b;\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = (u32)res;\n        ctx->xer = (ctx->xer & ~0x20000000u) | (((u32)(res >> 32) & 1u) << 29);\n    }"
+    ],
+    "uses": 50,
+    "when": null
+   }
+  ],
+  "addic.": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": addic.  r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "\n    {\n        u64 a = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        u64 b = (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        u64 res = a + b;\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = (u32)res;\n        ctx->xer = (ctx->xer & ~0x20000000u) | (((u32)(res >> 32) & 1u) << 29);\n        u32 cr_bits = 0;\n        s32 cr_value = (s32)ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];\n        if (cr_value < 0)  cr_bits |= 0x8u;\n        if (cr_value > 0)  cr_bits |= 0x4u;\n        if (cr_value == 0) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & 0x0FFFFFFFu) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 3875,
+    "when": null
+   }
+  ],
+  "addis": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": addis   r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + ((u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ") << 16);"
+    ],
+    "uses": 4130,
+    "when": null
+   }
+  ],
+  "addze": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": addze  r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     "\n    {\n        u32 a = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        u64 wide = (u64)a + ((ctx->xer >> 29) & 1u);\n        u32 res = (u32)wide;\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = res;\n        ctx->xer = (ctx->xer & ~0x20000000u) | (((u32)(wide >> 32) & 1u) << 29);\n    }"
+    ],
+    "uses": 229,
+    "when": null
+   }
+  ],
+  "addze.": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": addze.  r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    {\n        u32 a = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];\n        u64 wide = (u64)a + ((ctx->xer >> 29) & 1u);\n        u32 res = (u32)wide;\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = res;\n        ctx->xer = (ctx->xer & ~0x20000000u) | (((u32)(wide >> 32) & 1u) << 29);\n        u32 cr_bits = 0;\n        s32 cr_value = (s32)ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];\n        if (cr_value < 0)  cr_bits |= 0x8u;\n        if (cr_value > 0)  cr_bits |= 0x4u;\n        if (cr_value == 0) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & 0x0FFFFFFFu) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 11,
+    "when": null
+   }
+  ],
+  "and": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": and   r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] & ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n    }"
+    ],
+    "uses": 1001,
+    "when": null
+   }
+  ],
+  "and.": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": and.   r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] & ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        u32 cr_bits = 0;\n        s32 cr_value = (s32)ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        if (cr_value < 0)  cr_bits |= 0x8u;\n        if (cr_value > 0)  cr_bits |= 0x4u;\n        if (cr_value == 0) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & 0x0FFFFFFFu) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 295,
+    "when": null
+   }
+  ],
+  "andc": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": andc   r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] & ~ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n    }"
+    ],
+    "uses": 172,
+    "when": null
+   }
+  ],
+  "andc.": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": andc.   r0, r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        ctx->gpr[0] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] & ~ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        u32 cr_bits = 0;\n        s32 cr_value = (s32)ctx->gpr[0];\n        if (cr_value < 0)  cr_bits |= 0x8u;\n        if (cr_value > 0)  cr_bits |= 0x4u;\n        if (cr_value == 0) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & 0x0FFFFFFFu) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 4,
+    "when": null
+   }
+  ],
+  "andi.": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": andi.   r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "uimm",
+      "hex4"
+     ],
+     "\n    {\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] & ",
+     [
+      "uimm",
+      "hex4u"
+     ],
+     ";\n        u32 cr_bits = 0;\n        s32 cr_value = (s32)ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        if (cr_value < 0)  cr_bits |= 0x8u;\n        if (cr_value > 0)  cr_bits |= 0x4u;\n        if (cr_value == 0) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & 0x0FFFFFFFu) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 284,
+    "when": null
+   }
+  ],
+  "andis.": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": andis.  r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "hex4"
+     ],
+     "\n    {\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] & (",
+     [
+      "imm",
+      "hex4u"
+     ],
+     " << 16);\n        u32 cr_bits = 0;\n        s32 cr_value = (s32)ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        if (cr_value < 0)  cr_bits |= 0x8u;\n        if (cr_value > 0)  cr_bits |= 0x4u;\n        if (cr_value == 0) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & 0x0FFFFFFFu) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 11,
+    "when": null
+   }
+  ],
+  "cmplw": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": cmplw   r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 val_a = (u32)(ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "]);\n        u32 val_b = (u32)(ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "]);\n        u32 cr_bits = 0;\n        if (val_a < val_b)  cr_bits |= 0x8u;\n        if (val_a > val_b)  cr_bits |= 0x4u;\n        if (val_a == val_b) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & ~(0xFu << 28)) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 2292,
+    "when": null
+   }
+  ],
+  "cmplwi": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": cmplwi  r",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "uimm",
+      "hex4"
+     ],
+     "\n    {\n        u32 val_a = (u32)(ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "]);\n        u32 val_b = (u32)(",
+     [
+      "uimm",
+      "hex4u"
+     ],
+     ");\n        u32 cr_bits = 0;\n        if (val_a < val_b)  cr_bits |= 0x8u;\n        if (val_a > val_b)  cr_bits |= 0x4u;\n        if (val_a == val_b) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & ~(0xFu << 28)) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 13071,
+    "when": null
+   }
+  ],
+  "cmpw": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": cmpw    r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        s32 val_a = (s32)(ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "]);\n        s32 val_b = (s32)(ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "]);\n        u32 cr_bits = 0;\n        if (val_a < val_b)  cr_bits |= 0x8u;\n        if (val_a > val_b)  cr_bits |= 0x4u;\n        if (val_a == val_b) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & ~(0xFu << 28)) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 4328,
+    "when": [
+     "d0",
+     true
+    ]
+   },
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": cmpw    cr",
+     [
+      "crd",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        s32 val_a = (s32)(ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "]);\n        s32 val_b = (s32)(ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "]);\n        u32 cr_bits = 0;\n        if (val_a < val_b)  cr_bits |= 0x8u;\n        if (val_a > val_b)  cr_bits |= 0x4u;\n        if (val_a == val_b) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & ~(0xFu << ",
+     [
+      "crdshift",
+      "dec"
+     ],
+     ")) | (cr_bits << ",
+     [
+      "crdshift",
+      "dec"
+     ],
+     ");\n    }"
+    ],
+    "uses": 18,
+    "when": [
+     "d0",
+     false
+    ]
+   }
+  ],
+  "cmpwi": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": cmpwi   r",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "\n    {\n        s32 val_a = (s32)(ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "]);\n        s32 val_b = (s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        u32 cr_bits = 0;\n        if (val_a < val_b)  cr_bits |= 0x8u;\n        if (val_a > val_b)  cr_bits |= 0x4u;\n        if (val_a == val_b) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & ~(0xFu << 28)) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 25431,
+    "when": [
+     "d0",
+     true
+    ]
+   },
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": cmpwi   cr",
+     [
+      "crd",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", 0\n    {\n        s32 val_a = (s32)(ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "]);\n        s32 val_b = (s32)(0);\n        u32 cr_bits = 0;\n        if (val_a < val_b)  cr_bits |= 0x8u;\n        if (val_a > val_b)  cr_bits |= 0x4u;\n        if (val_a == val_b) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & ~(0xFu << ",
+     [
+      "crdshift",
+      "dec"
+     ],
+     ")) | (cr_bits << ",
+     [
+      "crdshift",
+      "dec"
+     ],
+     ");\n    }"
+    ],
+    "uses": 5,
+    "when": [
+     "d0",
+     false
+    ]
+   }
+  ],
+  "cntlzw": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": cntlzw r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    {\n        u32 v = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];\n        u32 n = 0;\n        while (n < 32 && ((v & (0x80000000u >> n)) == 0)) n++;\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = n;\n    }"
+    ],
+    "uses": 632,
+    "when": null
+   }
+  ],
+  "creqv": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": creqv   6, 6, 6\n    {\n        u32 a = (ctx->cr >> (31u - 6u)) & 1u;\n        u32 b = (ctx->cr >> (31u - 6u)) & 1u;\n        u32 mask = 0x80000000u >> 6;\n        u32 value = (~(a ^ b)) & 1u;\n        ctx->cr = (ctx->cr & ~mask) | (value ? mask : 0u);\n    }"
+    ],
+    "uses": 5,
+    "when": null
+   }
+  ],
+  "cror": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": cror    2, ",
+     [
+      "a",
+      "dec"
+     ],
+     ", 2\n    {\n        u32 a = (ctx->cr >> (31u - ",
+     [
+      "a",
+      "decu"
+     ],
+     ")) & 1u;\n        u32 b = (ctx->cr >> (31u - 2u)) & 1u;\n        u32 mask = 0x80000000u >> 2;\n        u32 value = (a | b) & 1u;\n        ctx->cr = (ctx->cr & ~mask) | (value ? mask : 0u);\n    }"
+    ],
+    "uses": 1218,
+    "when": null
+   }
+  ],
+  "crxor": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": crxor   6, 6, 6\n    {\n        u32 a = (ctx->cr >> (31u - 6u)) & 1u;\n        u32 b = (ctx->cr >> (31u - 6u)) & 1u;\n        u32 mask = 0x80000000u >> 6;\n        u32 value = (a ^ b) & 1u;\n        ctx->cr = (ctx->cr & ~mask) | (value ? mask : 0u);\n    }"
+    ],
+    "uses": 663,
+    "when": null
+   }
+  ],
+  "dcbf": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": dcbf    r24, r30\n    ppc_fallback_instruction(ctx, 0x7C18F0ACu, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 9,
+    "when": [
+     "a0",
+     false
+    ]
+   },
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": dcbf    0, r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 8,
+    "when": [
+     "a0",
+     true
+    ]
+   }
+  ],
+  "dcbi": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": dcbi    r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 23,
+    "when": [
+     "a0",
+     false
+    ]
+   },
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": dcbi    0, r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 8,
+    "when": [
+     "a0",
+     true
+    ]
+   }
+  ],
+  "dcbst": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": dcbst    0, r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 8,
+    "when": null
+   }
+  ],
+  "dcbt": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": dcbt    r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    (void)ctx;"
+    ],
+    "uses": 36,
+    "when": [
+     "a0",
+     false
+    ]
+   },
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": dcbt    0, r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    (void)ctx;"
+    ],
+    "uses": 3,
+    "when": [
+     "a0",
+     true
+    ]
+   }
+  ],
+  "dcbz": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": dcbz    0, r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        ea &= ~31u;\n        for (u32 i = 0; i < 32; i += 4) mem_write32(ctx, ea + i, 0);\n    }"
+    ],
+    "uses": 42,
+    "when": [
+     "a0",
+     true
+    ]
+   },
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": dcbz    r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        ea &= ~31u;\n        for (u32 i = 0; i < 32; i += 4) mem_write32(ctx, ea + i, 0);\n    }"
+    ],
+    "uses": 12,
+    "when": [
+     "a0",
+     false
+    ]
+   }
+  ],
+  "dcbz_l": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": dcbz_l    r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        ppc_dcbz_l(ctx, ea, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n        if (ctx->exception) return;\n    }"
+    ],
+    "uses": 7,
+    "when": null
+   }
+  ],
+  "divw": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": divw   r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        s32 dividend = (s32)ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        s32 divisor = (s32)ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        bool ov = divisor == 0 || ((u32)dividend == 0x80000000u && divisor == -1);\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ov ? ((dividend < 0) ? 0xFFFFFFFFu : 0u) : (u32)(dividend / divisor);\n    }"
+    ],
+    "uses": 345,
+    "when": null
+   }
+  ],
+  "divw.": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": divw.   r0, r3, r0\n    {\n        s32 dividend = (s32)ctx->gpr[3];\n        s32 divisor = (s32)ctx->gpr[0];\n        bool ov = divisor == 0 || ((u32)dividend == 0x80000000u && divisor == -1);\n        ctx->gpr[0] = ov ? ((dividend < 0) ? 0xFFFFFFFFu : 0u) : (u32)(dividend / divisor);\n        u32 cr_bits = 0;\n        s32 cr_value = (s32)ctx->gpr[0];\n        if (cr_value < 0)  cr_bits |= 0x8u;\n        if (cr_value > 0)  cr_bits |= 0x4u;\n        if (cr_value == 0) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & 0x0FFFFFFFu) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 1,
+    "when": null
+   }
+  ],
+  "divwu": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": divwu   r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 divisor = ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = divisor == 0 ? 0u : ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] / divisor;\n    }"
+    ],
+    "uses": 172,
+    "when": null
+   }
+  ],
+  "eqv": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": eqv   r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     "\n    {\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ~(ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] ^ ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "]);\n    }"
+    ],
+    "uses": 288,
+    "when": null
+   }
+  ],
+  "extsb": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": extsb r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    {\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = (u32)(s32)(s8)ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];\n    }"
+    ],
+    "uses": 5312,
+    "when": null
+   }
+  ],
+  "extsb.": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": extsb. r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    {\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = (u32)(s32)(s8)ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];\n        u32 cr_bits = 0;\n        s32 cr_value = (s32)ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        if (cr_value < 0)  cr_bits |= 0x8u;\n        if (cr_value > 0)  cr_bits |= 0x4u;\n        if (cr_value == 0) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & 0x0FFFFFFFu) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 1863,
+    "when": null
+   }
+  ],
+  "extsh": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": extsh r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    {\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = (u32)(s32)(s16)ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];\n    }"
+    ],
+    "uses": 394,
+    "when": null
+   }
+  ],
+  "extsh.": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": extsh. r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    {\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = (u32)(s32)(s16)ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];\n        u32 cr_bits = 0;\n        s32 cr_value = (s32)ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        if (cr_value < 0)  cr_bits |= 0x8u;\n        if (cr_value > 0)  cr_bits |= 0x4u;\n        if (cr_value == 0) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & 0x0FFFFFFFu) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 360,
+    "when": null
+   }
+  ],
+  "fabs": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fabs    f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = dolrecomp_f64_from_bits(dolrecomp_f64_to_bits(ctx->fpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "]) & 0x7FFFFFFFFFFFFFFFull);"
+    ],
+    "uses": 215,
+    "when": null
+   }
+  ],
+  "fadd": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fadd   f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_fadd(ctx, ",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "b",
+      "dec"
+     ],
+     ");"
+    ],
+    "uses": 222,
+    "when": null
+   }
+  ],
+  "fadds": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fadds   f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_fadds(ctx, ",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "b",
+      "dec"
+     ],
+     ");"
+    ],
+    "uses": 2770,
+    "when": null
+   }
+  ],
+  "fcmpo": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fcmpo   cr",
+     [
+      "crd",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_fcmp(ctx, ",
+     [
+      "crd",
+      "dec"
+     ],
+     ", ctx->fpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "], ctx->fpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "], true);"
+    ],
+    "uses": 4104,
+    "when": null
+   }
+  ],
+  "fcmpu": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fcmpu   cr",
+     [
+      "crd",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_fcmp(ctx, ",
+     [
+      "crd",
+      "dec"
+     ],
+     ", ctx->fpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "], ctx->fpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "], false);"
+    ],
+    "uses": 685,
+    "when": null
+   }
+  ],
+  "fctiw": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fctiw    f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    { u64 result; if (ppc_fctiw(ctx, ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "], false, &result)) ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = dolrecomp_f64_from_bits(result); }"
+    ],
+    "uses": 8,
+    "when": null
+   }
+  ],
+  "fctiwz": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fctiwz    f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    { u64 result; if (ppc_fctiw(ctx, ctx->fpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "], true, &result)) ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = dolrecomp_f64_from_bits(result); }"
+    ],
+    "uses": 854,
+    "when": null
+   }
+  ],
+  "fdiv": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fdiv   f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_fdiv(ctx, ",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "b",
+      "dec"
+     ],
+     ");"
+    ],
+    "uses": 77,
+    "when": null
+   }
+  ],
+  "fdivs": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fdivs   f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_fdivs(ctx, ",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "b",
+      "dec"
+     ],
+     ");"
+    ],
+    "uses": 1449,
+    "when": null
+   }
+  ],
+  "fmadd": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fmadd f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "c",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        f64 result;\n        if (ppc_fma(ctx, ctx->fpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "], ctx->fpr[",
+     [
+      "c",
+      "dec"
+     ],
+     "], ctx->fpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "], false, false, false, &result))\n            ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = result;\n    }"
+    ],
+    "uses": 297,
+    "when": null
+   }
+  ],
+  "fmadds": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fmadds f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "c",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        f64 result;\n        if (ppc_fma(ctx, ctx->fpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "], ctx->fpr[",
+     [
+      "c",
+      "dec"
+     ],
+     "], ctx->fpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "], true, false, false, &result))\n            ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->ps1[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = result;\n    }"
+    ],
+    "uses": 1122,
+    "when": null
+   }
+  ],
+  "fmr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fmr    f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->fpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];"
+    ],
+    "uses": 3250,
+    "when": null
+   }
+  ],
+  "fmsub": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fmsub f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "c",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        f64 result;\n        if (ppc_fma(ctx, ctx->fpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "], ctx->fpr[",
+     [
+      "c",
+      "dec"
+     ],
+     "], ctx->fpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "], false, true, false, &result))\n            ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = result;\n    }"
+    ],
+    "uses": 36,
+    "when": null
+   }
+  ],
+  "fmsubs": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fmsubs f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "c",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        f64 result;\n        if (ppc_fma(ctx, ctx->fpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "], ctx->fpr[",
+     [
+      "c",
+      "dec"
+     ],
+     "], ctx->fpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "], true, true, false, &result))\n            ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->ps1[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = result;\n    }"
+    ],
+    "uses": 88,
+    "when": null
+   }
+  ],
+  "fmul": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fmul   f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "c",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_fmul(ctx, ",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "c",
+      "dec"
+     ],
+     ");"
+    ],
+    "uses": 1175,
+    "when": null
+   }
+  ],
+  "fmuls": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fmuls   f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "c",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_fmuls(ctx, ",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "c",
+      "dec"
+     ],
+     ");"
+    ],
+    "uses": 4270,
+    "when": null
+   }
+  ],
+  "fneg": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fneg    f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = dolrecomp_f64_from_bits(dolrecomp_f64_to_bits(ctx->fpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "]) ^ 0x8000000000000000ull);"
+    ],
+    "uses": 509,
+    "when": null
+   }
+  ],
+  "fnmadds": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fnmadds f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "c",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        f64 result;\n        if (ppc_fma(ctx, ctx->fpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "], ctx->fpr[",
+     [
+      "c",
+      "dec"
+     ],
+     "], ctx->fpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "], true, false, true, &result))\n            ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->ps1[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = result;\n    }"
+    ],
+    "uses": 6,
+    "when": null
+   }
+  ],
+  "fnmsub": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fnmsub f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "c",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        f64 result;\n        if (ppc_fma(ctx, ctx->fpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "], ctx->fpr[",
+     [
+      "c",
+      "dec"
+     ],
+     "], ctx->fpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "], false, true, true, &result))\n            ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = result;\n    }"
+    ],
+    "uses": 310,
+    "when": null
+   }
+  ],
+  "fnmsubs": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fnmsubs f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "c",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        f64 result;\n        if (ppc_fma(ctx, ctx->fpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "], ctx->fpr[",
+     [
+      "c",
+      "dec"
+     ],
+     "], ctx->fpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "], true, true, true, &result))\n            ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->ps1[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = result;\n    }"
+    ],
+    "uses": 486,
+    "when": null
+   }
+  ],
+  "fres": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fres    f0, f7\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    { f64 result; if (ppc_fres(ctx, ctx->fpr[7], &result)) ctx->fpr[0] = ctx->ps1[0] = result; }"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "frsp": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": frsp    f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_frsp(ctx, ",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "b",
+      "dec"
+     ],
+     ");"
+    ],
+    "uses": 577,
+    "when": null
+   }
+  ],
+  "frsqrte": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": frsqrte    f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    { f64 result; if (ppc_frsqrte(ctx, ctx->fpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "], &result)) ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = result; }"
+    ],
+    "uses": 90,
+    "when": null
+   }
+  ],
+  "fsub": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fsub   f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_fsub(ctx, ",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "b",
+      "dec"
+     ],
+     ");"
+    ],
+    "uses": 318,
+    "when": null
+   }
+  ],
+  "fsubs": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": fsubs   f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_fsubs(ctx, ",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "b",
+      "dec"
+     ],
+     ");"
+    ],
+    "uses": 7166,
+    "when": null
+   }
+  ],
+  "icbi": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": icbi    0, r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 8,
+    "when": null
+   }
+  ],
+  "isync": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": isync\n    ppc_memory_fence();"
+    ],
+    "uses": 38,
+    "when": null
+   }
+  ],
+  "lbz": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lbz     r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = mem_read8(ctx, ea);\n    }"
+    ],
+    "uses": 13022,
+    "when": null
+   }
+  ],
+  "lbzu": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lbzu     r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = mem_read8(ctx, ea);\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ea;\n    }"
+    ],
+    "uses": 571,
+    "when": null
+   }
+  ],
+  "lbzx": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lbzx    r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = mem_read8(ctx, ea);\n    }"
+    ],
+    "uses": 1321,
+    "when": null
+   }
+  ],
+  "lfd": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lfd     f",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = dolrecomp_f64_from_bits(mem_read64(ctx, ea));\n    }"
+    ],
+    "uses": 12454,
+    "when": null
+   }
+  ],
+  "lfdu": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lfdu     f",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = dolrecomp_f64_from_bits(mem_read64(ctx, ea));\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ea;\n    }"
+    ],
+    "uses": 66,
+    "when": null
+   }
+  ],
+  "lfdux": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lfdux    f",
+     [
+      "d",
+      "dec"
+     ],
+     ", r8, r0\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[8] + ctx->gpr[0];\n        ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = dolrecomp_f64_from_bits(mem_read64(ctx, ea));\n        ctx->gpr[8] = ea;\n    }"
+    ],
+    "uses": 7,
+    "when": null
+   }
+  ],
+  "lfdx": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lfdx    f",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = dolrecomp_f64_from_bits(mem_read64(ctx, ea));\n    }"
+    ],
+    "uses": 83,
+    "when": null
+   }
+  ],
+  "lfs": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lfs     f",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        f64 value = dolrecomp_f32_from_bits(mem_read32(ctx, ea));\n        ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = value;\n        ctx->ps1[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = value;\n    }"
+    ],
+    "uses": 38001,
+    "when": null
+   }
+  ],
+  "lfsu": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lfsu     f",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        f64 value = dolrecomp_f32_from_bits(mem_read32(ctx, ea));\n        ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = value;\n        ctx->ps1[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = value;\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ea;\n    }"
+    ],
+    "uses": 27,
+    "when": null
+   }
+  ],
+  "lfsx": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lfsx    f",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        f64 value = dolrecomp_f32_from_bits(mem_read32(ctx, ea));\n        ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = value;\n        ctx->ps1[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = value;\n    }"
+    ],
+    "uses": 664,
+    "when": null
+   }
+  ],
+  "lha": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lha     r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = (u32)(s32)(s16)mem_read16(ctx, ea);\n    }"
+    ],
+    "uses": 5802,
+    "when": null
+   }
+  ],
+  "lhau": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lhau     r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = (u32)(s32)(s16)mem_read16(ctx, ea);\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ea;\n    }"
+    ],
+    "uses": 33,
+    "when": null
+   }
+  ],
+  "lhax": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lhax    r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = (u32)(s32)(s16)mem_read16(ctx, ea);\n    }"
+    ],
+    "uses": 603,
+    "when": null
+   }
+  ],
+  "lhz": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lhz     r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = mem_read16(ctx, ea);\n    }"
+    ],
+    "uses": 5320,
+    "when": null
+   }
+  ],
+  "lhzu": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lhzu     r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = mem_read16(ctx, ea);\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ea;\n    }"
+    ],
+    "uses": 40,
+    "when": null
+   }
+  ],
+  "lhzx": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lhzx    r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = mem_read16(ctx, ea);\n    }"
+    ],
+    "uses": 151,
+    "when": null
+   }
+  ],
+  "li": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": li      r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");"
+    ],
+    "uses": 86159,
+    "when": null
+   }
+  ],
+  "lis": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lis     r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ((u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ") << 16);"
+    ],
+    "uses": 35101,
+    "when": null
+   }
+  ],
+  "lmw": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lmw     r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        for (u32 r = ",
+     [
+      "d",
+      "dec"
+     ],
+     "; r < 32; r++, ea += 4) ctx->gpr[r] = mem_read32(ctx, ea);\n    }"
+    ],
+    "uses": 1678,
+    "when": null
+   }
+  ],
+  "lwbrx": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lwbrx    r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r24, r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 ea = ctx->gpr[24] + ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = bswap32(mem_read32(ctx, ea));\n    }"
+    ],
+    "uses": 9,
+    "when": [
+     "a0",
+     false
+    ]
+   },
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lwbrx    r4, r0, r7\n    {\n        u32 ea = ctx->gpr[7];\n        ctx->gpr[4] = bswap32(mem_read32(ctx, ea));\n    }"
+    ],
+    "uses": 2,
+    "when": [
+     "a0",
+     true
+    ]
+   }
+  ],
+  "lwz": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lwz     r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = mem_read32(ctx, ea);\n    }"
+    ],
+    "uses": 110657,
+    "when": [
+     "a0",
+     false
+    ]
+   },
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lwz     r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r0)\n    {\n        u32 ea = (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = mem_read32(ctx, ea);\n    }"
+    ],
+    "uses": 26,
+    "when": [
+     "a0",
+     true
+    ]
+   }
+  ],
+  "lwzu": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lwzu     r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = mem_read32(ctx, ea);\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ea;\n    }"
+    ],
+    "uses": 622,
+    "when": null
+   }
+  ],
+  "lwzux": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lwzux    r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = mem_read32(ctx, ea);\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ea;\n    }"
+    ],
+    "uses": 23,
+    "when": null
+   }
+  ],
+  "lwzx": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": lwzx    r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = mem_read32(ctx, ea);\n    }"
+    ],
+    "uses": 3461,
+    "when": null
+   }
+  ],
+  "mcrf": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mcrf    cr5, cr0\n    {\n        u32 bits = (ctx->cr >> 28) & 0xFu;\n        ctx->cr = (ctx->cr & ~(0xFu << 8)) | (bits << 8);\n    }"
+    ],
+    "uses": 1,
+    "when": null
+   }
+  ],
+  "mfcr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfcr    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->cr;"
+    ],
+    "uses": 48,
+    "when": null
+   }
+  ],
+  "mfctr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfctr    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->ctr;"
+    ],
+    "uses": 8,
+    "when": null
+   }
+  ],
+  "mfdabr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfdabr    r19\n    ppc_fallback_instruction(ctx, 0x7E75FAA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfdar": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfdar    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 8,
+    "when": null
+   }
+  ],
+  "mfdbat0l": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfdbat0l    r25\n    ppc_fallback_instruction(ctx, 0x7F3982A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfdbat0u": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfdbat0u    r24\n    ppc_fallback_instruction(ctx, 0x7F1882A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfdbat1l": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfdbat1l    r27\n    ppc_fallback_instruction(ctx, 0x7F7B82A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfdbat1u": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfdbat1u    r26\n    ppc_fallback_instruction(ctx, 0x7F5A82A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfdbat2l": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfdbat2l    r29\n    ppc_fallback_instruction(ctx, 0x7FBD82A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfdbat2u": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfdbat2u    r28\n    ppc_fallback_instruction(ctx, 0x7F9C82A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfdbat3l": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfdbat3l    r31\n    ppc_fallback_instruction(ctx, 0x7FFF82A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfdbat3u": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfdbat3u    r30\n    ppc_fallback_instruction(ctx, 0x7FDE82A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfdec": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfdec    r31\n    ppc_fallback_instruction(ctx, 0x7FF602A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfdmal": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfdmal    r31\n    ppc_fallback_instruction(ctx, 0x7FFBE2A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfdmau": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfdmau    r30\n    ppc_fallback_instruction(ctx, 0x7FDAE2A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfdsisr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfdsisr    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 6,
+    "when": null
+   }
+  ],
+  "mfear": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfear    r31\n    ctx->gpr[31] = ctx->ear;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mffs": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mffs   f",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = dolrecomp_f64_from_bits(0xFFF8000000000000ull | ctx->fpscr);"
+    ],
+    "uses": 5,
+    "when": null
+   }
+  ],
+  "mfgqr0": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfgqr0    r20\n    ctx->gpr[20] = ctx->gqr[0];"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfgqr1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfgqr1    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->gqr[1];"
+    ],
+    "uses": 10,
+    "when": null
+   }
+  ],
+  "mfgqr2": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfgqr2    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->gqr[2];"
+    ],
+    "uses": 12,
+    "when": null
+   }
+  ],
+  "mfgqr3": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfgqr3    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->gqr[3];"
+    ],
+    "uses": 13,
+    "when": null
+   }
+  ],
+  "mfgqr4": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfgqr4    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->gqr[4];"
+    ],
+    "uses": 15,
+    "when": null
+   }
+  ],
+  "mfgqr5": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfgqr5    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->gqr[5];"
+    ],
+    "uses": 11,
+    "when": null
+   }
+  ],
+  "mfgqr6": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfgqr6    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->gqr[6];"
+    ],
+    "uses": 12,
+    "when": null
+   }
+  ],
+  "mfgqr7": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfgqr7    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->gqr[7];"
+    ],
+    "uses": 12,
+    "when": null
+   }
+  ],
+  "mfhid0": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfhid0    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 14,
+    "when": null
+   }
+  ],
+  "mfhid1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfhid1    r13\n    ppc_fallback_instruction(ctx, 0x7DB1FAA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfhid2": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfhid2    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->hid2;"
+    ],
+    "uses": 13,
+    "when": null
+   }
+  ],
+  "mfiabr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfiabr    r30\n    ppc_fallback_instruction(ctx, 0x7FD2FAA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfibat0l": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfibat0l    r17\n    ppc_fallback_instruction(ctx, 0x7E3182A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfibat0u": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfibat0u    r16\n    ppc_fallback_instruction(ctx, 0x7E1082A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfibat1l": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfibat1l    r19\n    ppc_fallback_instruction(ctx, 0x7E7382A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfibat1u": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfibat1u    r18\n    ppc_fallback_instruction(ctx, 0x7E5282A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfibat2l": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfibat2l    r21\n    ppc_fallback_instruction(ctx, 0x7EB582A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfibat2u": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfibat2u    r20\n    ppc_fallback_instruction(ctx, 0x7E9482A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfibat3l": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfibat3l    r23\n    ppc_fallback_instruction(ctx, 0x7EF782A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfibat3u": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfibat3u    r22\n    ppc_fallback_instruction(ctx, 0x7ED682A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfictc": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfictc    r30\n    ppc_fallback_instruction(ctx, 0x7FDBFAA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfl2cr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfl2cr    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 4,
+    "when": null
+   }
+  ],
+  "mflr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mflr    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->lr;"
+    ],
+    "uses": 8604,
+    "when": null
+   }
+  ],
+  "mfmmcr0": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfmmcr0    r25\n    ppc_fallback_instruction(ctx, 0x7F38EAA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfmmcr1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfmmcr1    r26\n    ppc_fallback_instruction(ctx, 0x7F5CEAA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfmsr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfmsr   r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->msr;"
+    ],
+    "uses": 106,
+    "when": null
+   }
+  ],
+  "mfpmc1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfpmc1    r20\n    ppc_fallback_instruction(ctx, 0x7E99EAA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfpmc2": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfpmc2    r21\n    ppc_fallback_instruction(ctx, 0x7EBAEAA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfpmc3": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfpmc3    r22\n    ppc_fallback_instruction(ctx, 0x7EDDEAA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfpmc4": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfpmc4    r23\n    ppc_fallback_instruction(ctx, 0x7EFEEAA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfpvr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfpvr    r15\n    ppc_fallback_instruction(ctx, 0x7DFF42A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfsdr1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfsdr1    r22\n    ppc_fallback_instruction(ctx, 0x7ED902A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfsia": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfsia    r24\n    ppc_fallback_instruction(ctx, 0x7F1BEAA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfspr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfspr   r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "spr",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 32,
+    "when": null
+   }
+  ],
+  "mfsprg0": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfsprg0    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 4,
+    "when": null
+   }
+  ],
+  "mfsprg1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfsprg1    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 14,
+    "when": null
+   }
+  ],
+  "mfsprg2": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfsprg2    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 12,
+    "when": null
+   }
+  ],
+  "mfsprg3": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfsprg3    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 8,
+    "when": null
+   }
+  ],
+  "mfsr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfsr    r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "a",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->sr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];"
+    ],
+    "uses": 32,
+    "when": null
+   }
+  ],
+  "mfsrr0": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfsrr0    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->srr0;"
+    ],
+    "uses": 58,
+    "when": null
+   }
+  ],
+  "mfsrr1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfsrr1    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->srr1;"
+    ],
+    "uses": 52,
+    "when": null
+   }
+  ],
+  "mftb": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mftb    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ppc_mftb(ctx, 268u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    if (ctx->exception) return;"
+    ],
+    "uses": 12,
+    "when": null
+   }
+  ],
+  "mftbu": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mftbu   r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ppc_mftb(ctx, 269u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    if (ctx->exception) return;"
+    ],
+    "uses": 10,
+    "when": null
+   }
+  ],
+  "mfthrm1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfthrm1    r27\n    ppc_fallback_instruction(ctx, 0x7F7CFAA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfthrm2": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfthrm2    r28\n    ppc_fallback_instruction(ctx, 0x7F9DFAA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfthrm3": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfthrm3    r29\n    ppc_fallback_instruction(ctx, 0x7FBEFAA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfummcr0": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfummcr0    r18\n    ppc_fallback_instruction(ctx, 0x7E48EAA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfummcr1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfummcr1    r22\n    ppc_fallback_instruction(ctx, 0x7ECCEAA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfupmc1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfupmc1    r19\n    ppc_fallback_instruction(ctx, 0x7E69EAA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfupmc2": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfupmc2    r20\n    ppc_fallback_instruction(ctx, 0x7E8AEAA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfupmc3": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfupmc3    r23\n    ppc_fallback_instruction(ctx, 0x7EEDEAA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfupmc4": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfupmc4    r24\n    ppc_fallback_instruction(ctx, 0x7F0EEAA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfusia": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfusia    r21\n    ppc_fallback_instruction(ctx, 0x7EABEAA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mfwpar": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfwpar    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 3,
+    "when": null
+   }
+  ],
+  "mfxer": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mfxer    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->xer;"
+    ],
+    "uses": 8,
+    "when": null
+   }
+  ],
+  "mtcr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtcr    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->cr = (ctx->cr & ~0xFFFFFFFFu) | (ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] & 0xFFFFFFFFu);"
+    ],
+    "uses": 20,
+    "when": null
+   }
+  ],
+  "mtctr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtctr    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->ctr = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];"
+    ],
+    "uses": 3878,
+    "when": null
+   }
+  ],
+  "mtdabr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtdabr    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 6,
+    "when": null
+   }
+  ],
+  "mtdar": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtdar    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 6,
+    "when": null
+   }
+  ],
+  "mtdbat0l": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtdbat0l    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 6,
+    "when": null
+   }
+  ],
+  "mtdbat0u": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtdbat0u    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 10,
+    "when": null
+   }
+  ],
+  "mtdbat1l": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtdbat1l    r27\n    ppc_fallback_instruction(ctx, 0x7F7B83A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mtdbat1u": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtdbat1u    r26\n    ppc_fallback_instruction(ctx, 0x7F5A83A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mtdbat2l": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtdbat2l    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 6,
+    "when": null
+   }
+  ],
+  "mtdbat2u": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtdbat2u    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 10,
+    "when": null
+   }
+  ],
+  "mtdbat3l": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtdbat3l    r31\n    ppc_fallback_instruction(ctx, 0x7FFF83A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mtdbat3u": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtdbat3u    r30\n    ppc_fallback_instruction(ctx, 0x7FDE83A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mtdec": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtdec    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 4,
+    "when": null
+   }
+  ],
+  "mtdmal": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtdmal    r31\n    ppc_fallback_instruction(ctx, 0x7FFBE3A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mtdmau": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtdmau    r30\n    ppc_fallback_instruction(ctx, 0x7FDAE3A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mtdsisr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtdsisr    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 6,
+    "when": null
+   }
+  ],
+  "mtear": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtear    r31\n    ctx->ear = ctx->gpr[31];"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mtfsb1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtfsb1  29\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 mask = 0x80000000u >> 29;\n        if (29 != 1 && 29 != 2) ctx->fpscr |= mask;\n    }"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mtfsf": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtfsf  0xFF, f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 mask = 0;\n        for (u32 i = 0; i < 8; i++) if (0xFFu & (1u << i)) mask |= 0xFu << (i * 4);\n        u32 source = (u32)dolrecomp_f64_to_bits(ctx->fpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "]);\n        ctx->fpscr = (ctx->fpscr & ~mask) | (source & mask);\n        ppc_fpscr_updated(ctx);\n    }"
+    ],
+    "uses": 7,
+    "when": null
+   }
+  ],
+  "mtgqr0": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtgqr0    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gqr[0] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];"
+    ],
+    "uses": 4,
+    "when": null
+   }
+  ],
+  "mtgqr1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtgqr1    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gqr[1] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];"
+    ],
+    "uses": 6,
+    "when": null
+   }
+  ],
+  "mtgqr2": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtgqr2    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gqr[2] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];"
+    ],
+    "uses": 9,
+    "when": null
+   }
+  ],
+  "mtgqr3": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtgqr3    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gqr[3] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];"
+    ],
+    "uses": 12,
+    "when": null
+   }
+  ],
+  "mtgqr4": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtgqr4    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gqr[4] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];"
+    ],
+    "uses": 16,
+    "when": null
+   }
+  ],
+  "mtgqr5": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtgqr5    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gqr[5] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];"
+    ],
+    "uses": 8,
+    "when": null
+   }
+  ],
+  "mtgqr6": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtgqr6    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gqr[6] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];"
+    ],
+    "uses": 9,
+    "when": null
+   }
+  ],
+  "mtgqr7": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtgqr7    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->gqr[7] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];"
+    ],
+    "uses": 10,
+    "when": null
+   }
+  ],
+  "mthid0": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mthid0    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 16,
+    "when": null
+   }
+  ],
+  "mthid1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mthid1    r13\n    ppc_fallback_instruction(ctx, 0x7DB1FBA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mthid2": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mthid2    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->hid2 = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];"
+    ],
+    "uses": 6,
+    "when": null
+   }
+  ],
+  "mtiabr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtiabr    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 6,
+    "when": null
+   }
+  ],
+  "mtibat0l": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtibat0l    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 6,
+    "when": null
+   }
+  ],
+  "mtibat0u": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtibat0u    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 10,
+    "when": null
+   }
+  ],
+  "mtibat1l": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtibat1l    r19\n    ppc_fallback_instruction(ctx, 0x7E7383A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mtibat1u": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtibat1u    r18\n    ppc_fallback_instruction(ctx, 0x7E5283A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mtibat2l": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtibat2l    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 6,
+    "when": null
+   }
+  ],
+  "mtibat2u": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtibat2u    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 10,
+    "when": null
+   }
+  ],
+  "mtibat3l": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtibat3l    r23\n    ppc_fallback_instruction(ctx, 0x7EF783A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mtibat3u": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtibat3u    r22\n    ppc_fallback_instruction(ctx, 0x7ED683A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mtictc": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtictc    r30\n    ppc_fallback_instruction(ctx, 0x7FDBFBA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mtl2cr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtl2cr    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 4,
+    "when": null
+   }
+  ],
+  "mtlr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtlr    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->lr = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];"
+    ],
+    "uses": 8859,
+    "when": null
+   }
+  ],
+  "mtmmcr0": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtmmcr0    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 4,
+    "when": null
+   }
+  ],
+  "mtmmcr1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtmmcr1    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 4,
+    "when": null
+   }
+  ],
+  "mtmsr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtmsr   r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->msr = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];"
+    ],
+    "uses": 52,
+    "when": null
+   }
+  ],
+  "mtpmc1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtpmc1    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 4,
+    "when": null
+   }
+  ],
+  "mtpmc2": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtpmc2    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 4,
+    "when": null
+   }
+  ],
+  "mtpmc3": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtpmc3    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 4,
+    "when": null
+   }
+  ],
+  "mtpmc4": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtpmc4    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 4,
+    "when": null
+   }
+  ],
+  "mtsdr1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtsdr1    r22\n    ppc_fallback_instruction(ctx, 0x7ED903A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mtsia": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtsia    r24\n    ppc_fallback_instruction(ctx, 0x7F1BEBA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mtspr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtspr   ",
+     [
+      "spr",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 26,
+    "when": null
+   }
+  ],
+  "mtsprg0": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtsprg0    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 4,
+    "when": null
+   }
+  ],
+  "mtsprg1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtsprg1    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 66,
+    "when": null
+   }
+  ],
+  "mtsprg2": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtsprg2    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 58,
+    "when": null
+   }
+  ],
+  "mtsprg3": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtsprg3    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ppc_fallback_instruction(ctx, ",
+     [
+      "word",
+      "hex8u"
+     ],
+     ", ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 54,
+    "when": null
+   }
+  ],
+  "mtsr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtsr    ",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->sr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];"
+    ],
+    "uses": 32,
+    "when": null
+   }
+  ],
+  "mtsrr0": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtsrr0    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->srr0 = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];"
+    ],
+    "uses": 68,
+    "when": null
+   }
+  ],
+  "mtsrr1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtsrr1    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->srr1 = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];"
+    ],
+    "uses": 68,
+    "when": null
+   }
+  ],
+  "mttbl": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mttbl    r24\n    ppc_fallback_instruction(ctx, 0x7F1C43A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mttbu": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mttbu    r25\n    ppc_fallback_instruction(ctx, 0x7F3D43A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mtthrm1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtthrm1    r27\n    ppc_fallback_instruction(ctx, 0x7F7CFBA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mtthrm2": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtthrm2    r28\n    ppc_fallback_instruction(ctx, 0x7F9DFBA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mtthrm3": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtthrm3    r29\n    ppc_fallback_instruction(ctx, 0x7FBEFBA6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mtwpar": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtwpar    r3\n    ppc_fallback_instruction(ctx, 0x7C79E3A6u, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "mtxer": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mtxer    r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    ctx->xer = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];"
+    ],
+    "uses": 12,
+    "when": null
+   }
+  ],
+  "mulhw": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mulhw   r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        s64 product = (s64)(s32)ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] * (s64)(s32)ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = (u32)(product >> 32);\n    }"
+    ],
+    "uses": 503,
+    "when": null
+   }
+  ],
+  "mulhwu": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mulhwu   r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u64 product = (u64)ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] * (u64)ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = (u32)(product >> 32);\n    }"
+    ],
+    "uses": 241,
+    "when": null
+   }
+  ],
+  "mulli": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mulli   r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = (u32)((s64)(s32)ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] * (s64)(s32)",
+     [
+      "imm",
+      "dec"
+     ],
+     ");"
+    ],
+    "uses": 4021,
+    "when": null
+   }
+  ],
+  "mullw": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mullw   r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        s64 product = (s64)(s32)ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] * (s64)(s32)ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = (u32)product;\n    }"
+    ],
+    "uses": 1940,
+    "when": null
+   }
+  ],
+  "mullw.": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": mullw.   r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        s64 product = (s64)(s32)ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] * (s64)(s32)ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = (u32)product;\n        u32 cr_bits = 0;\n        s32 cr_value = (s32)ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];\n        if (cr_value < 0)  cr_bits |= 0x8u;\n        if (cr_value > 0)  cr_bits |= 0x4u;\n        if (cr_value == 0) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & 0x0FFFFFFFu) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 4,
+    "when": null
+   }
+  ],
+  "neg": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": neg  r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     "\n    {\n        u32 a = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = (~a) + 1u;\n    }"
+    ],
+    "uses": 747,
+    "when": null
+   }
+  ],
+  "neg.": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": neg.  r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    {\n        u32 a = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = (~a) + 1u;\n        u32 cr_bits = 0;\n        s32 cr_value = (s32)ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];\n        if (cr_value < 0)  cr_bits |= 0x8u;\n        if (cr_value > 0)  cr_bits |= 0x4u;\n        if (cr_value == 0) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & 0x0FFFFFFFu) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 101,
+    "when": null
+   }
+  ],
+  "nop": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": nop\n    // nop"
+    ],
+    "uses": 121,
+    "when": null
+   }
+  ],
+  "nor": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": nor   r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ~(ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] | ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "]);\n    }"
+    ],
+    "uses": 289,
+    "when": null
+   }
+  ],
+  "or": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": or   r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] | ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n    }"
+    ],
+    "uses": 36067,
+    "when": null
+   }
+  ],
+  "or.": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": or.   r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] | ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        u32 cr_bits = 0;\n        s32 cr_value = (s32)ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        if (cr_value < 0)  cr_bits |= 0x8u;\n        if (cr_value > 0)  cr_bits |= 0x4u;\n        if (cr_value == 0) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & 0x0FFFFFFFu) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 952,
+    "when": null
+   }
+  ],
+  "orc": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": orc   r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     "\n    {\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] | ~ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n    }"
+    ],
+    "uses": 4,
+    "when": null
+   }
+  ],
+  "ori": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ori     r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "uimm",
+      "hex4"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] | ",
+     [
+      "uimm",
+      "hex4u"
+     ],
+     ";"
+    ],
+    "uses": 2605,
+    "when": null
+   }
+  ],
+  "oris": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": oris    r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "uimm",
+      "hex4"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] | (",
+     [
+      "uimm",
+      "hex4u"
+     ],
+     " << 16);"
+    ],
+    "uses": 347,
+    "when": null
+   }
+  ],
+  "ps_add": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_add  f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_ps_add_op(ctx, ",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "b",
+      "dec"
+     ],
+     ");"
+    ],
+    "uses": 250,
+    "when": null
+   }
+  ],
+  "ps_cmpo0": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_cmpo0 cr0, f7, f1\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_fcmp(ctx, 0, ctx->fpr[7], ctx->fpr[1], true);"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "ps_cmpu0": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_cmpu0 cr0, f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f1\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_fcmp(ctx, 0, ctx->fpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "], ctx->fpr[1], false);"
+    ],
+    "uses": 12,
+    "when": null
+   }
+  ],
+  "ps_cmpu1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_cmpu1 cr1, f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f1\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_fcmp(ctx, 1, ctx->ps1[",
+     [
+      "a",
+      "dec"
+     ],
+     "], ctx->ps1[1], false);"
+    ],
+    "uses": 6,
+    "when": null
+   }
+  ],
+  "ps_madd": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_madd  f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "c",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_ps_madd_op(ctx, ",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "c",
+      "dec"
+     ],
+     ", ",
+     [
+      "b",
+      "dec"
+     ],
+     ", false, false);"
+    ],
+    "uses": 200,
+    "when": null
+   }
+  ],
+  "ps_madds0": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_madds0  f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "c",
+      "dec"
+     ],
+     ", f",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_ps_madds0(ctx, ",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "c",
+      "dec"
+     ],
+     ", ",
+     [
+      "d",
+      "dec"
+     ],
+     ");"
+    ],
+    "uses": 54,
+    "when": null
+   }
+  ],
+  "ps_madds1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_madds1  f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "c",
+      "dec"
+     ],
+     ", f",
+     [
+      "d",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_ps_madds1(ctx, ",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "c",
+      "dec"
+     ],
+     ", ",
+     [
+      "d",
+      "dec"
+     ],
+     ");"
+    ],
+    "uses": 76,
+    "when": null
+   }
+  ],
+  "ps_merge00": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_merge00  f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        f64 ps0 = ctx->fpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        f64 ps1 = ctx->fpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ps0;\n        ctx->ps1[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ps1;\n    }"
+    ],
+    "uses": 96,
+    "when": null
+   }
+  ],
+  "ps_merge01": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_merge01  f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        f64 ps0 = ctx->fpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        f64 ps1 = ctx->ps1[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ps0;\n        ctx->ps1[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ps1;\n    }"
+    ],
+    "uses": 56,
+    "when": null
+   }
+  ],
+  "ps_merge10": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_merge10  f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        f64 ps0 = ctx->ps1[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        f64 ps1 = ctx->fpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ps0;\n        ctx->ps1[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ps1;\n    }"
+    ],
+    "uses": 70,
+    "when": null
+   }
+  ],
+  "ps_merge11": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_merge11  f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        f64 ps0 = ctx->ps1[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        f64 ps1 = ctx->ps1[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ps0;\n        ctx->ps1[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ps1;\n    }"
+    ],
+    "uses": 100,
+    "when": null
+   }
+  ],
+  "ps_mr": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_mr  f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->fpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n    ctx->ps1[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ctx->ps1[",
+     [
+      "b",
+      "dec"
+     ],
+     "];"
+    ],
+    "uses": 71,
+    "when": null
+   }
+  ],
+  "ps_msub": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_msub  f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "c",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_ps_madd_op(ctx, ",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "c",
+      "dec"
+     ],
+     ", ",
+     [
+      "b",
+      "dec"
+     ],
+     ", true, false);"
+    ],
+    "uses": 70,
+    "when": null
+   }
+  ],
+  "ps_mul": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_mul  f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "c",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_ps_mul_op(ctx, ",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "c",
+      "dec"
+     ],
+     ");"
+    ],
+    "uses": 252,
+    "when": null
+   }
+  ],
+  "ps_muls0": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_muls0  f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "c",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_ps_muls0(ctx, ",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "c",
+      "dec"
+     ],
+     ");"
+    ],
+    "uses": 157,
+    "when": null
+   }
+  ],
+  "ps_muls1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_muls1  f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "c",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_ps_muls1(ctx, ",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "c",
+      "dec"
+     ],
+     ");"
+    ],
+    "uses": 18,
+    "when": null
+   }
+  ],
+  "ps_neg": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_neg  f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = dolrecomp_ps_from_bits(dolrecomp_ps_to_bits(ctx->fpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "]) ^ 0x80000000u);\n    ctx->ps1[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = dolrecomp_ps_from_bits(dolrecomp_ps_to_bits(ctx->ps1[",
+     [
+      "b",
+      "dec"
+     ],
+     "]) ^ 0x80000000u);"
+    ],
+    "uses": 62,
+    "when": null
+   }
+  ],
+  "ps_nmsub": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_nmsub  f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "c",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_ps_madd_op(ctx, ",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "c",
+      "dec"
+     ],
+     ", ",
+     [
+      "b",
+      "dec"
+     ],
+     ", true, true);"
+    ],
+    "uses": 6,
+    "when": null
+   }
+  ],
+  "ps_sel": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_sel  f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "c",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ((f32)ctx->fpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] >= 0.0f) ? ctx->fpr[",
+     [
+      "c",
+      "dec"
+     ],
+     "] : ctx->fpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n    ctx->ps1[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = ((f32)ctx->ps1[",
+     [
+      "a",
+      "dec"
+     ],
+     "] >= 0.0f) ? ctx->ps1[",
+     [
+      "c",
+      "dec"
+     ],
+     "] : ctx->ps1[",
+     [
+      "b",
+      "dec"
+     ],
+     "];"
+    ],
+    "uses": 24,
+    "when": null
+   }
+  ],
+  "ps_sub": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_sub  f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_ps_sub_op(ctx, ",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "b",
+      "dec"
+     ],
+     ");"
+    ],
+    "uses": 174,
+    "when": null
+   }
+  ],
+  "ps_sum0": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_sum0  f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "c",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_ps_sum0(ctx, ",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "c",
+      "dec"
+     ],
+     ", ",
+     [
+      "b",
+      "dec"
+     ],
+     ");"
+    ],
+    "uses": 43,
+    "when": null
+   }
+  ],
+  "ps_sum1": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": ps_sum1  f",
+     [
+      "d",
+      "dec"
+     ],
+     ", f",
+     [
+      "a",
+      "dec"
+     ],
+     ", f",
+     [
+      "c",
+      "dec"
+     ],
+     ", f",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    ppc_ps_sum1(ctx, ",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "c",
+      "dec"
+     ],
+     ", ",
+     [
+      "b",
+      "dec"
+     ],
+     ");"
+    ],
+    "uses": 20,
+    "when": null
+   }
+  ],
+  "psq_l": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": psq_l   f",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "simm12",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     "), 0, ",
+     [
+      "psi",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "simm12",
+      "dec"
+     ],
+     ");\n        ppc_psq_load_inline(ctx, ",
+     [
+      "d",
+      "decu"
+     ],
+     ", ea, false, ",
+     [
+      "psi",
+      "decu"
+     ],
+     ", false, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n        if (ctx->exception) return;\n    }"
+    ],
+    "uses": 3572,
+    "when": [
+     "psw",
+     false
+    ]
+   },
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": psq_l   f",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "simm12",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     "), 1, ",
+     [
+      "psi",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "simm12",
+      "dec"
+     ],
+     ");\n        ppc_psq_load_inline(ctx, ",
+     [
+      "d",
+      "decu"
+     ],
+     ", ea, true, ",
+     [
+      "psi",
+      "decu"
+     ],
+     ", false, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n        if (ctx->exception) return;\n    }"
+    ],
+    "uses": 86,
+    "when": [
+     "psw",
+     true
+    ]
+   }
+  ],
+  "psq_lu": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": psq_lu   f",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "simm12",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     "), 0, ",
+     [
+      "psi",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "simm12",
+      "dec"
+     ],
+     ");\n        ppc_psq_load_inline(ctx, ",
+     [
+      "d",
+      "decu"
+     ],
+     ", ea, false, ",
+     [
+      "psi",
+      "decu"
+     ],
+     ", false, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n        if (ctx->exception) return;\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ea;\n    }"
+    ],
+    "uses": 24,
+    "when": null
+   }
+  ],
+  "psq_lux": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": psq_lux   f7, r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r5, 1, 7\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + ctx->gpr[5];\n        ppc_psq_load_inline(ctx, 7u, ea, true, 7u, true, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n        if (ctx->exception) return;\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ea;\n    }"
+    ],
+    "uses": 2,
+    "when": [
+     "pswx",
+     true
+    ]
+   },
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": psq_lux   f",
+     [
+      "d",
+      "dec"
+     ],
+     ", r10, r",
+     [
+      "b",
+      "dec"
+     ],
+     ", 0, 6\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[10] + ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        ppc_psq_load_inline(ctx, ",
+     [
+      "d",
+      "decu"
+     ],
+     ", ea, false, 6u, true, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n        if (ctx->exception) return;\n        ctx->gpr[10] = ea;\n    }"
+    ],
+    "uses": 2,
+    "when": [
+     "pswx",
+     false
+    ]
+   }
+  ],
+  "psq_lx": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": psq_lx   f",
+     [
+      "d",
+      "dec"
+     ],
+     ", r0, r7, 0, 0\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[7];\n        ppc_psq_load_inline(ctx, ",
+     [
+      "d",
+      "decu"
+     ],
+     ", ea, false, 0u, true, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n        if (ctx->exception) return;\n    }"
+    ],
+    "uses": 36,
+    "when": null
+   }
+  ],
+  "psq_st": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": psq_st   f",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "simm12",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     "), 0, ",
+     [
+      "psi",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "simm12",
+      "dec"
+     ],
+     ");\n        ppc_psq_store_inline(ctx, ",
+     [
+      "d",
+      "decu"
+     ],
+     ", ea, false, ",
+     [
+      "psi",
+      "decu"
+     ],
+     ", false, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n        if (ctx->exception) return;\n    }"
+    ],
+    "uses": 3346,
+    "when": [
+     "psw",
+     false
+    ]
+   },
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": psq_st   f",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "simm12",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     "), 1, ",
+     [
+      "psi",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "simm12",
+      "dec"
+     ],
+     ");\n        ppc_psq_store_inline(ctx, ",
+     [
+      "d",
+      "decu"
+     ],
+     ", ea, true, ",
+     [
+      "psi",
+      "decu"
+     ],
+     ", false, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n        if (ctx->exception) return;\n    }"
+    ],
+    "uses": 119,
+    "when": [
+     "psw",
+     true
+    ]
+   }
+  ],
+  "psq_stu": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": psq_stu   f",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "simm12",
+      "dec"
+     ],
+     "(r31), 0, ",
+     [
+      "psi",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[31] + (u32)(s32)(",
+     [
+      "simm12",
+      "dec"
+     ],
+     ");\n        ppc_psq_store_inline(ctx, ",
+     [
+      "d",
+      "decu"
+     ],
+     ", ea, false, ",
+     [
+      "psi",
+      "decu"
+     ],
+     ", false, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n        if (ctx->exception) return;\n        ctx->gpr[31] = ea;\n    }"
+    ],
+    "uses": 16,
+    "when": null
+   }
+  ],
+  "psq_stux": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": psq_stux   f9, r8, r",
+     [
+      "b",
+      "dec"
+     ],
+     ", 1, ",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[8] + ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        ppc_psq_store_inline(ctx, 9u, ea, true, ",
+     [
+      "b",
+      "decu"
+     ],
+     ", true, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n        if (ctx->exception) return;\n        ctx->gpr[8] = ea;\n    }"
+    ],
+    "uses": 3,
+    "when": [
+     "psw",
+     false
+    ]
+   },
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": psq_stux   f9, r8, r23, 0, 6\n    if (!ppc_fp_available_inline(ctx, 0x80023978u)) return;\n    {\n        u32 ea = ctx->gpr[8] + ctx->gpr[23];\n        ppc_psq_store_inline(ctx, 9u, ea, false, 6u, true, 0x80023978u);\n        if (ctx->exception) return;\n        ctx->gpr[8] = ea;\n    }"
+    ],
+    "uses": 1,
+    "when": [
+     "psw",
+     true
+    ]
+   }
+  ],
+  "psq_stx": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": psq_stx   f",
+     [
+      "d",
+      "dec"
+     ],
+     ", r0, r3, 0, 0\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[3];\n        ppc_psq_store_inline(ctx, ",
+     [
+      "d",
+      "decu"
+     ],
+     ", ea, false, 0u, true, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n        if (ctx->exception) return;\n    }"
+    ],
+    "uses": 36,
+    "when": null
+   }
+  ],
+  "rfi": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": rfi\n    ppc_rfi(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 70,
+    "when": null
+   }
+  ],
+  "rlwimi": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": rlwimi r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "b",
+      "dec"
+     ],
+     ", ",
+     [
+      "c",
+      "dec"
+     ],
+     ", ",
+     [
+      "me",
+      "dec"
+     ],
+     "\n    {\n        u32 rot = dolrecomp_rotl32(ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "], ",
+     [
+      "b",
+      "decu"
+     ],
+     ");\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = (ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] & ~",
+     [
+      "mask",
+      "hex8u"
+     ],
+     ") | (rot & ",
+     [
+      "mask",
+      "hex8u"
+     ],
+     ");\n    }"
+    ],
+    "uses": 2747,
+    "when": null
+   }
+  ],
+  "rlwinm": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": rlwinm r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "b",
+      "dec"
+     ],
+     ", ",
+     [
+      "c",
+      "dec"
+     ],
+     ", ",
+     [
+      "me",
+      "dec"
+     ],
+     "\n    {\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = dolrecomp_rotl32(ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "], ",
+     [
+      "b",
+      "decu"
+     ],
+     ") & ",
+     [
+      "mask",
+      "hex8u"
+     ],
+     ";\n    }"
+    ],
+    "uses": 22130,
+    "when": null
+   }
+  ],
+  "rlwinm.": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": rlwinm. r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "b",
+      "dec"
+     ],
+     ", ",
+     [
+      "c",
+      "dec"
+     ],
+     ", ",
+     [
+      "me",
+      "dec"
+     ],
+     "\n    {\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = dolrecomp_rotl32(ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "], ",
+     [
+      "b",
+      "decu"
+     ],
+     ") & ",
+     [
+      "mask",
+      "hex8u"
+     ],
+     ";\n        u32 cr_bits = 0;\n        s32 cr_value = (s32)ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        if (cr_value < 0)  cr_bits |= 0x8u;\n        if (cr_value > 0)  cr_bits |= 0x4u;\n        if (cr_value == 0) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & 0x0FFFFFFFu) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 4674,
+    "when": null
+   }
+  ],
+  "rlwnm": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": rlwnm r3, r3, r0, 31, 31\n    {\n        ctx->gpr[3] = dolrecomp_rotl32(ctx->gpr[3], ctx->gpr[0]) & 0x00000001u;\n    }"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "sc": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": sc\n    ppc_system_call_exception(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n    return;"
+    ],
+    "uses": 6,
+    "when": null
+   }
+  ],
+  "slw": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": slw   r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 sh = ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "] & 0x3Fu;\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = sh > 31 ? 0u : (ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] << sh);\n    }"
+    ],
+    "uses": 897,
+    "when": null
+   }
+  ],
+  "slw.": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": slw.   r29, r29, r11\n    {\n        u32 sh = ctx->gpr[11] & 0x3Fu;\n        ctx->gpr[29] = sh > 31 ? 0u : (ctx->gpr[29] << sh);\n        u32 cr_bits = 0;\n        s32 cr_value = (s32)ctx->gpr[29];\n        if (cr_value < 0)  cr_bits |= 0x8u;\n        if (cr_value > 0)  cr_bits |= 0x4u;\n        if (cr_value == 0) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & 0x0FFFFFFFu) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 1,
+    "when": null
+   }
+  ],
+  "sraw": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": sraw   r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 sh = ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "] & 0x3Fu;\n        u32 value = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];\n        bool ca = false;\n        if (sh == 0) {\n            ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = value;\n        } else if (sh > 31) {\n            ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = (value & 0x80000000u) ? 0xFFFFFFFFu : 0u;\n            ca = (value & 0x80000000u) != 0;\n        } else {\n            ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = (u32)((s32)value >> sh);\n            ca = (value & 0x80000000u) && ((value << (32u - sh)) != 0);\n        }\n        ctx->xer = (ctx->xer & ~0x20000000u) | (ca ? 0x20000000u : 0u);\n    }"
+    ],
+    "uses": 96,
+    "when": null
+   }
+  ],
+  "srawi": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": srawi r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 sh = ",
+     [
+      "b",
+      "decu"
+     ],
+     ";\n        u32 value = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];\n        bool ca = false;\n        if (sh == 0) {\n            ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = value;\n        } else if (sh > 31) {\n            ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = (value & 0x80000000u) ? 0xFFFFFFFFu : 0u;\n            ca = (value & 0x80000000u) != 0;\n        } else {\n            ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = (u32)((s32)value >> sh);\n            ca = (value & 0x80000000u) && ((value << (32u - sh)) != 0);\n        }\n        ctx->xer = (ctx->xer & ~0x20000000u) | (ca ? 0x20000000u : 0u);\n    }"
+    ],
+    "uses": 2188,
+    "when": null
+   }
+  ],
+  "srawi.": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": srawi. r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 sh = ",
+     [
+      "b",
+      "decu"
+     ],
+     ";\n        u32 value = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];\n        bool ca = false;\n        if (sh == 0) {\n            ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = value;\n        } else if (sh > 31) {\n            ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = (value & 0x80000000u) ? 0xFFFFFFFFu : 0u;\n            ca = (value & 0x80000000u) != 0;\n        } else {\n            ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = (u32)((s32)value >> sh);\n            ca = (value & 0x80000000u) && ((value << (32u - sh)) != 0);\n        }\n        ctx->xer = (ctx->xer & ~0x20000000u) | (ca ? 0x20000000u : 0u);\n        u32 cr_bits = 0;\n        s32 cr_value = (s32)ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        if (cr_value < 0)  cr_bits |= 0x8u;\n        if (cr_value > 0)  cr_bits |= 0x4u;\n        if (cr_value == 0) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & 0x0FFFFFFFu) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 31,
+    "when": null
+   }
+  ],
+  "srw": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": srw   r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 sh = ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "] & 0x3Fu;\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = sh > 31 ? 0u : (ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] >> sh);\n    }"
+    ],
+    "uses": 391,
+    "when": null
+   }
+  ],
+  "stb": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": stb     r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        mem_write8(ctx, ea, (u8)ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "]);\n    }"
+    ],
+    "uses": 11209,
+    "when": null
+   }
+  ],
+  "stbu": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": stbu     r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        mem_write8(ctx, ea, (u8)ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "]);\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ea;\n    }"
+    ],
+    "uses": 212,
+    "when": null
+   }
+  ],
+  "stbx": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": stbx    r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        mem_write8(ctx, ea, (u8)ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "]);\n    }"
+    ],
+    "uses": 541,
+    "when": null
+   }
+  ],
+  "stfd": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": stfd     f",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        mem_write64(ctx, ea, dolrecomp_f64_to_bits(ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "]));\n    }"
+    ],
+    "uses": 6025,
+    "when": null
+   }
+  ],
+  "stfdu": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": stfdu     f",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        mem_write64(ctx, ea, dolrecomp_f64_to_bits(ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "]));\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ea;\n    }"
+    ],
+    "uses": 9,
+    "when": null
+   }
+  ],
+  "stfdx": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": stfdx    f",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        mem_write64(ctx, ea, dolrecomp_f64_to_bits(ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "]));\n    }"
+    ],
+    "uses": 41,
+    "when": null
+   }
+  ],
+  "stfiwx": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": stfiwx    f",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        mem_write32(ctx, ea, (u32)dolrecomp_f64_to_bits(ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "]));\n    }"
+    ],
+    "uses": 10,
+    "when": [
+     "a0",
+     false
+    ]
+   },
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": stfiwx    f14, r0, r3\n    if (!ppc_fp_available_inline(ctx, 0x80184EA4u)) return;\n    {\n        u32 ea = ctx->gpr[3];\n        mem_write32(ctx, ea, (u32)dolrecomp_f64_to_bits(ctx->fpr[14]));\n    }"
+    ],
+    "uses": 1,
+    "when": [
+     "a0",
+     true
+    ]
+   }
+  ],
+  "stfs": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": stfs     f",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        mem_write32(ctx, ea, dolrecomp_f32_to_bits(ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "]));\n    }"
+    ],
+    "uses": 23909,
+    "when": null
+   }
+  ],
+  "stfsu": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": stfsu     f",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        mem_write32(ctx, ea, dolrecomp_f32_to_bits(ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "]));\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ea;\n    }"
+    ],
+    "uses": 117,
+    "when": null
+   }
+  ],
+  "stfsx": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": stfsx    f",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    if (!ppc_fp_available_inline(ctx, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ")) return;\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        mem_write32(ctx, ea, dolrecomp_f32_to_bits(ctx->fpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "]));\n    }"
+    ],
+    "uses": 435,
+    "when": null
+   }
+  ],
+  "sth": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": sth     r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        mem_write16(ctx, ea, (u16)ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "]);\n    }"
+    ],
+    "uses": 10734,
+    "when": null
+   }
+  ],
+  "sthbrx": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": sthbrx    r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r0, r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        mem_write16(ctx, ea, bswap16((u16)ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "]));\n    }"
+    ],
+    "uses": 108,
+    "when": null
+   }
+  ],
+  "sthu": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": sthu     r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        mem_write16(ctx, ea, (u16)ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "]);\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ea;\n    }"
+    ],
+    "uses": 41,
+    "when": null
+   }
+  ],
+  "sthx": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": sthx    r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        mem_write16(ctx, ea, (u16)ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "]);\n    }"
+    ],
+    "uses": 145,
+    "when": null
+   }
+  ],
+  "stmw": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": stmw     r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        for (u32 r = ",
+     [
+      "d",
+      "dec"
+     ],
+     "; r < 32; r++, ea += 4) mem_write32(ctx, ea, ctx->gpr[r]);\n    }"
+    ],
+    "uses": 1672,
+    "when": null
+   }
+  ],
+  "stw": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": stw     r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        mem_write32(ctx, ea, (u32)ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "]);\n    }"
+    ],
+    "uses": 94295,
+    "when": null
+   }
+  ],
+  "stwbrx": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": stwbrx    r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r8, r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 ea = ctx->gpr[8] + ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        mem_write32(ctx, ea, bswap32(ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "]));\n    }"
+    ],
+    "uses": 9,
+    "when": [
+     "a0",
+     false
+    ]
+   },
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": stwbrx    r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r0, r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        mem_write32(ctx, ea, bswap32(ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "]));\n    }"
+    ],
+    "uses": 8,
+    "when": [
+     "a0",
+     true
+    ]
+   }
+  ],
+  "stwu": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": stwu     r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "(r",
+     [
+      "a",
+      "dec"
+     ],
+     ")\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + (u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ");\n        mem_write32(ctx, ea, (u32)ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "]);\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ea;\n    }"
+    ],
+    "uses": 9344,
+    "when": null
+   }
+  ],
+  "stwux": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": stwux    r1, r1, r11\n    {\n        u32 ea = ctx->gpr[1] + ctx->gpr[11];\n        mem_write32(ctx, ea, (u32)ctx->gpr[1]);\n        ctx->gpr[1] = ea;\n    }"
+    ],
+    "uses": 89,
+    "when": null
+   }
+  ],
+  "stwx": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": stwx    r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 ea = ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] + ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        mem_write32(ctx, ea, (u32)ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "]);\n    }"
+    ],
+    "uses": 1416,
+    "when": null
+   }
+  ],
+  "subf": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": subf   r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 a = ~ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        u32 b = ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        u32 res = a + b + 1u;\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = res;\n    }"
+    ],
+    "uses": 2748,
+    "when": null
+   }
+  ],
+  "subf.": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": subf.   r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 a = ~ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        u32 b = ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        u32 res = a + b + 1u;\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = res;\n        u32 cr_bits = 0;\n        s32 cr_value = (s32)ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "];\n        if (cr_value < 0)  cr_bits |= 0x8u;\n        if (cr_value > 0)  cr_bits |= 0x4u;\n        if (cr_value == 0) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & 0x0FFFFFFFu) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 167,
+    "when": null
+   }
+  ],
+  "subfc": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": subfc   r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 a = ~ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        u32 b = ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        u64 wide = (u64)b + (u64)a + 1u;\n        u32 res = (u32)wide;\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = res;\n        ctx->xer = (ctx->xer & ~0x20000000u) | (((u32)(wide >> 32) & 1u) << 29);\n    }"
+    ],
+    "uses": 238,
+    "when": null
+   }
+  ],
+  "subfc.": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": subfc.   r0, r0, r30\n    {\n        u32 a = ~ctx->gpr[0];\n        u32 b = ctx->gpr[30];\n        u64 wide = (u64)b + (u64)a + 1u;\n        u32 res = (u32)wide;\n        ctx->gpr[0] = res;\n        ctx->xer = (ctx->xer & ~0x20000000u) | (((u32)(wide >> 32) & 1u) << 29);\n        u32 cr_bits = 0;\n        s32 cr_value = (s32)ctx->gpr[0];\n        if (cr_value < 0)  cr_bits |= 0x8u;\n        if (cr_value > 0)  cr_bits |= 0x4u;\n        if (cr_value == 0) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & 0x0FFFFFFFu) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 2,
+    "when": null
+   }
+  ],
+  "subfe": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": subfe   r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        u32 a = ~ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        u32 b = ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        u32 carry = (ctx->xer >> 29) & 1u;\n        u64 wide = (u64)a + (u64)b + carry;\n        u32 res = (u32)wide;\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = res;\n        ctx->xer = (ctx->xer & ~0x20000000u) | (((u32)(wide >> 32) & 1u) << 29);\n    }"
+    ],
+    "uses": 333,
+    "when": null
+   }
+  ],
+  "subfe.": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": subfe.   r9, r5, r7\n    {\n        u32 a = ~ctx->gpr[5];\n        u32 b = ctx->gpr[7];\n        u32 carry = (ctx->xer >> 29) & 1u;\n        u64 wide = (u64)a + (u64)b + carry;\n        u32 res = (u32)wide;\n        ctx->gpr[9] = res;\n        ctx->xer = (ctx->xer & ~0x20000000u) | (((u32)(wide >> 32) & 1u) << 29);\n        u32 cr_bits = 0;\n        s32 cr_value = (s32)ctx->gpr[9];\n        if (cr_value < 0)  cr_bits |= 0x8u;\n        if (cr_value > 0)  cr_bits |= 0x4u;\n        if (cr_value == 0) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & 0x0FFFFFFFu) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 8,
+    "when": null
+   }
+  ],
+  "subfic": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": subfic  r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     ", ",
+     [
+      "imm",
+      "dec"
+     ],
+     "\n    {\n        u64 res = (u64)(u32)(s32)(",
+     [
+      "imm",
+      "dec"
+     ],
+     ") + (u64)(~ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "]) + 1u;\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = (u32)res;\n        ctx->xer = (ctx->xer & ~0x20000000u) | (((u32)(res >> 32) & 1u) << 29);\n    }"
+    ],
+    "uses": 1235,
+    "when": null
+   }
+  ],
+  "subfze": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": subfze  r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "a",
+      "dec"
+     ],
+     "\n    {\n        u32 a = ~ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        u64 wide = (u64)a + ((ctx->xer >> 29) & 1u);\n        u32 res = (u32)wide;\n        ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] = res;\n        ctx->xer = (ctx->xer & ~0x20000000u) | (((u32)(wide >> 32) & 1u) << 29);\n    }"
+    ],
+    "uses": 25,
+    "when": null
+   }
+  ],
+  "sync": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": sync\n    ppc_memory_fence();"
+    ],
+    "uses": 68,
+    "when": null
+   }
+  ],
+  "twi": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": twi     31, r0, 0\n    if (ppc_trap_condition(31u, ctx->gpr[0], (u32)(s32)0)) {\n        ppc_program_exception(ctx, PPC_PROGRAM_TRAP, ",
+     [
+      "addr",
+      "hex8u"
+     ],
+     ");\n        return;\n    }"
+    ],
+    "uses": 8,
+    "when": null
+   }
+  ],
+  "xor": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": xor   r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] ^ ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n    }"
+    ],
+    "uses": 1304,
+    "when": null
+   }
+  ],
+  "xor.": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": xor.   r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", r",
+     [
+      "b",
+      "dec"
+     ],
+     "\n    {\n        ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] ^ ctx->gpr[",
+     [
+      "b",
+      "dec"
+     ],
+     "];\n        u32 cr_bits = 0;\n        s32 cr_value = (s32)ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "];\n        if (cr_value < 0)  cr_bits |= 0x8u;\n        if (cr_value > 0)  cr_bits |= 0x4u;\n        if (cr_value == 0) cr_bits |= 0x2u;\n        cr_bits |= (ctx->xer >> 31) & 1u;\n        ctx->cr = (ctx->cr & 0x0FFFFFFFu) | (cr_bits << 28);\n    }"
+    ],
+    "uses": 3,
+    "when": null
+   }
+  ],
+  "xori": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": xori    r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "uimm",
+      "hex4"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] ^ ",
+     [
+      "uimm",
+      "hex4u"
+     ],
+     ";"
+    ],
+    "uses": 110,
+    "when": null
+   }
+  ],
+  "xoris": [
+   {
+    "parts": [
+     "    // ",
+     [
+      "addr",
+      "name8"
+     ],
+     ": xoris   r",
+     [
+      "a",
+      "dec"
+     ],
+     ", r",
+     [
+      "d",
+      "dec"
+     ],
+     ", ",
+     [
+      "uimm",
+      "hex4"
+     ],
+     "\n    ctx->gpr[",
+     [
+      "a",
+      "dec"
+     ],
+     "] = ctx->gpr[",
+     [
+      "d",
+      "dec"
+     ],
+     "] ^ (",
+     [
+      "uimm",
+      "hex4u"
+     ],
+     " << 16);"
+    ],
+    "uses": 3764,
+    "when": null
+   }
+  ]
+ },
+ "note": "learned by bin/chain_forms_learn.py; fields from backend/chain_print.fields",
+ "schema": 1,
+ "sources": 2
+}

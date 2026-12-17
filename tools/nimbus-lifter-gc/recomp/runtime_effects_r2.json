@@ -1,0 +1,271 @@
+{
+  "derived_from": {
+    "legacy_effects_sha256": "5726aec1148240fad90d7b5d7682c5316200b19d81950576389b8787cf0738c0",
+    "rename_map_sha256": "de471c55191e6f3d9d6bd9f47f33a5f884339c012ca2c2a023f8f6585c2b0c95"
+  },
+  "groups": [
+    {
+      "gather_pipe": false,
+      "may_dispatch": false,
+      "may_raise": false,
+      "names": [
+        "nimbus_ppc_approx_reciprocal",
+        "nimbus_ppc_approx_rsqrt",
+        "nimbus_ppc_add_overflowed",
+        "nimbus_ppc_trap_condition",
+        "nimbus_ppc_ram_offset",
+        "nimbus_ppc_f64_bits_",
+        "nimbus_ppc_f64_value_",
+        "nimbus_ppc_classify_f32_",
+        "nimbus_ppc_classify_f64_"
+      ],
+      "reads": [],
+      "writes": []
+    },
+    {
+      "gather_pipe": false,
+      "may_dispatch": false,
+      "may_raise": false,
+      "names": [
+        "nimbus_ppc_set_xer_ov"
+      ],
+      "reads": [
+        "xer"
+      ],
+      "writes": [
+        "xer"
+      ]
+    },
+    {
+      "gather_pipe": false,
+      "may_dispatch": false,
+      "may_raise": false,
+      "names": [
+        "nimbus_ppc_store_clears_reservation"
+      ],
+      "reads": [
+        "reserve_addr",
+        "reserve_valid"
+      ],
+      "writes": [
+        "reserve_valid"
+      ]
+    },
+    {
+      "gather_pipe": false,
+      "may_dispatch": false,
+      "may_raise": true,
+      "names": [
+        "nimbus_ppc_single_result_",
+        "nimbus_ppc_fadds_fast_",
+        "nimbus_ppc_fsubs_fast_",
+        "nimbus_ppc_fmuls_fast_",
+        "nimbus_ppc_fcmp_fast_",
+        "nimbus_ppc_fma_fast_"
+      ],
+      "reads": [
+        "fpr",
+        "ps1",
+        "fpscr",
+        "msr",
+        "pc",
+        "srr0",
+        "srr1",
+        "exception",
+        "program_exception"
+      ],
+      "writes": [
+        "fpr",
+        "ps1",
+        "fpscr",
+        "cr",
+        "msr",
+        "pc",
+        "srr0",
+        "srr1",
+        "exception",
+        "program_exception",
+        "host_fp_environment"
+      ]
+    },
+    {
+      "gather_pipe": true,
+      "may_dispatch": false,
+      "may_raise": false,
+      "names": [
+        "nimbus_ppc_memory_fence"
+      ],
+      "reads": [
+        "memory"
+      ],
+      "writes": [
+        "memory"
+      ]
+    },
+    {
+      "gather_pipe": true,
+      "may_dispatch": true,
+      "may_raise": true,
+      "names": [
+        "nimbus_ppc_set_mem_write_journal",
+        "nimbus_ppc_set_mem_write_counter",
+        "nimbus_cpu_init",
+        "nimbus_cpu_alloc_mem2",
+        "nimbus_cpu_free",
+        "nimbus_cpu_reset",
+        "nimbus_ppc_mem_read64_slow",
+        "nimbus_ppc_mem_read32_slow",
+        "nimbus_ppc_mem_read16_slow",
+        "nimbus_ppc_mem_read8_slow",
+        "nimbus_ppc_mem_write64_slow",
+        "nimbus_ppc_mem_write32_slow",
+        "nimbus_ppc_mem_write16_slow",
+        "nimbus_ppc_mem_write8_slow",
+        "nimbus_ppc_stwcx_op",
+        "nimbus_ppc_take_exception",
+        "nimbus_ppc_program_exception",
+        "nimbus_ppc_system_call_exception",
+        "nimbus_ppc_dsi_exception",
+        "nimbus_ppc_alignment_exception",
+        "nimbus_ppc_fp_available",
+        "nimbus_ppc_fp_available_inline",
+        "nimbus_ppc_fallback_instruction",
+        "nimbus_ppc_host_call",
+        "nimbus_ppc_native_region_available",
+        "nimbus_ppc_mftb",
+        "nimbus_ppc_mfspr",
+        "nimbus_ppc_mtspr",
+        "nimbus_ppc_rfi",
+        "nimbus_ppc_dcbz_l",
+        "nimbus_ppc_psq_load",
+        "nimbus_ppc_psq_store",
+        "nimbus_ppc_psq_load_inline",
+        "nimbus_ppc_psq_store_inline",
+        "nimbus_ppc_eciwx",
+        "nimbus_ppc_ecowx",
+        "nimbus_ppc_tlbie",
+        "nimbus_ppc_lswx",
+        "nimbus_ppc_cache_control",
+        "nimbus_mem_read8",
+        "nimbus_mem_read16",
+        "nimbus_mem_read32",
+        "nimbus_mem_read64",
+        "nimbus_mem_write8",
+        "nimbus_mem_write16",
+        "nimbus_mem_write32",
+        "nimbus_mem_write64",
+        "nimbus_mem_write8_nogp",
+        "nimbus_mem_write16_nogp",
+        "nimbus_mem_write32_nogp",
+        "nimbus_mem_write64_nogp",
+        "nimbus_mem_read8_io",
+        "nimbus_mem_read16_io",
+        "nimbus_mem_read32_io",
+        "nimbus_mem_read64_io",
+        "nimbus_mem_write8_io",
+        "nimbus_mem_write16_io",
+        "nimbus_mem_write32_io",
+        "nimbus_mem_write64_io"
+      ],
+      "reads": [
+        "*"
+      ],
+      "writes": [
+        "*"
+      ]
+    },
+    {
+      "gather_pipe": false,
+      "may_dispatch": false,
+      "may_raise": true,
+      "names": [
+        "nimbus_ppc_fres",
+        "nimbus_ppc_frsqrte",
+        "nimbus_ppc_ps_res",
+        "nimbus_ppc_ps_rsqrte",
+        "nimbus_ppc_fma_slow",
+        "nimbus_ppc_fctiw",
+        "nimbus_ppc_fcmp_slow",
+        "nimbus_ppc_fadds_slow",
+        "nimbus_ppc_fsubs_slow",
+        "nimbus_ppc_fmuls_slow",
+        "nimbus_ppc_fdivs",
+        "nimbus_ppc_fadd",
+        "nimbus_ppc_fsub",
+        "nimbus_ppc_fmul",
+        "nimbus_ppc_fdiv",
+        "nimbus_ppc_frsp",
+        "nimbus_ppc_ps_add_op",
+        "nimbus_ppc_ps_sub_op",
+        "nimbus_ppc_ps_mul_op",
+        "nimbus_ppc_ps_div_op",
+        "nimbus_ppc_ps_madd_op",
+        "nimbus_ppc_ps_madds0",
+        "nimbus_ppc_ps_madds1",
+        "nimbus_ppc_ps_sum0",
+        "nimbus_ppc_ps_sum1",
+        "nimbus_ppc_ps_muls0",
+        "nimbus_ppc_ps_muls1",
+        "nimbus_ppc_ps_res_op",
+        "nimbus_ppc_ps_rsqrte_op",
+        "nimbus_ppc_fpscr_updated",
+        "nimbus_ppc_fpscr_control_updated",
+        "nimbus_ppc_mtfsb0_op",
+        "nimbus_ppc_mtfsb1_op",
+        "nimbus_ppc_set_fp_status_exact",
+        "nimbus_ppc_fadds_ool",
+        "nimbus_ppc_fsubs_ool",
+        "nimbus_ppc_fmuls_ool",
+        "nimbus_ppc_fcmp_ool",
+        "nimbus_ppc_fma_ool",
+        "nimbus_ppc_fadds",
+        "nimbus_ppc_fsubs",
+        "nimbus_ppc_fmuls",
+        "nimbus_ppc_fcmp",
+        "nimbus_ppc_fma"
+      ],
+      "reads": [
+        "fpr",
+        "ps1",
+        "fpscr",
+        "msr",
+        "pc",
+        "srr0",
+        "srr1",
+        "exception",
+        "program_exception"
+      ],
+      "writes": [
+        "fpr",
+        "ps1",
+        "fpscr",
+        "cr",
+        "msr",
+        "pc",
+        "srr0",
+        "srr1",
+        "exception",
+        "program_exception",
+        "host_fp_environment"
+      ]
+    },
+    {
+      "gather_pipe": true,
+      "may_dispatch": true,
+      "may_raise": true,
+      "names": [
+        "sagas_movie_interval_enter",
+        "sagas_movie_interval_return"
+      ],
+      "reads": [
+        "*"
+      ],
+      "writes": [
+        "*"
+      ]
+    }
+  ],
+  "namespace": "nimbus-r2",
+  "policy": "Conservative summaries. A wildcard includes all CPUState, memory and hooks; no unlisted helper is assumed pure. Narrow summaries require runtime review and gates.",
+  "schema": 1
+}

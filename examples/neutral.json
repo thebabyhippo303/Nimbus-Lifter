@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "target": "psp",
+  "id": "sample",
+  "options": {
+    "reg_cache": true,
+    "vfpu_inline": true
+  }
+}
