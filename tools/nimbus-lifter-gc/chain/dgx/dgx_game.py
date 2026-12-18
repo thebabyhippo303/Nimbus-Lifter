@@ -127,6 +127,12 @@ if 'GXSetGPMetric' not in GS:
     sys.exit('GXSetGPMetric not named')
 end = GS['GXSetGPMetric'][0] + GS['GXSetGPMetric'][1]
 out['gx_lib'] = ['%08X' % gx[0], '%08X' % end]
+# GX library helpers the game calls while a draw is open, to write vertices: no Direct GX scope
+# (a scope's entry closes the open draw). GXDrawCube opens one GXBegin and calls GXDrawCubeFace
+# for each face.
+skip = [n for n in ('GXDrawCubeFace',) if n in GS]
+if skip:
+    out['gx_scope_skip'] = ['%08X' % GS[n][0] for n in skip]
 js = json.dumps(out, indent=1) + '\n'
 if a.out:
     open(a.out, 'w').write(js)

@@ -39,7 +39,10 @@ SETARRAY_NEW = '''                if (nimbus_gx_stream) {  /* Direct GX: GXSetAr
 '''
 MTX, NATIVES, SYM = {}, {}, {}
 GX_LIB = tuple(int(x, 16) for x in _cfg('gx_lib', ['802DF000', '802E6200']))  # the GX SDK library's code (Sagas: GXInit 802DF5D8 ... GXSetGPMetric 802E60AC)
-SCOPE_SKIP = {}  # (none: per-thread scope counts make sleeping calls safe)
+# GX library functions without a Direct GX scope: the profile's gx_scope_skip, for functions a
+# game calls while a draw is open to write its vertices (GXDrawCubeFace). Sagas: none
+# (per-thread scope counts make sleeping calls safe).
+SCOPE_SKIP = set(_CFG.get('gx_scope_skip', [])) if _CFG is not None else set()
 def scoped(name):
     m = re.match(r'func_([0-9A-F]{8})\.c$', name)
     if not m:

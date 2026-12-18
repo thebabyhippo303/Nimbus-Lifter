@@ -48,6 +48,15 @@ def gx_layout(path, regions):
     external = spec.get('GXBegin_external', False)
     if type(count) is not int or not 0<=count<32 or type(external) is not bool:
         raise ValueError('bad GXBegin_count_reg or GXBegin_external')
+    # gx_scope_skip: GX library functions that must not open a Direct GX scope because the
+    # game calls them while a draw is open to write its vertices (GXDrawCube's GXDrawCubeFace).
+    skip = spec.get('gx_scope_skip', [])
+    if type(skip) is not list:
+        raise ValueError('bad gx_scope_skip')
+    skip = [addr(s) for s in skip]
+    for a in skip:
+        if not start<=a<stop or not any(r.start==a for r in regions):
+            raise ValueError('gx_scope_skip names no lifted GX library function')
     if (not start<=begin<store<stop or type(reg) is not int or not 0<=reg<32 or
             type(offset) is not int or not -32768<=offset<=32767 or
             (not external and not any(r.start==begin and store<r.end for r in regions))):
@@ -55,7 +64,8 @@ def gx_layout(path, regions):
     # Only addresses and data registers are used. No symbol file is required.
     return dict(gx_lib=[f'{start:08X}',f'{stop:08X}'],GXBegin=f'{begin:08X}',
                 GXBegin_sth=f'{store:08X}',gxdata=[reg,offset],
-                GXBegin_count_reg=count,GXBegin_external=external)
+                GXBegin_count_reg=count,GXBegin_external=external,
+                gx_scope_skip=[f'{a:08X}' for a in skip])
 
 
 def translate(p, tool, dst, args, cmd):
