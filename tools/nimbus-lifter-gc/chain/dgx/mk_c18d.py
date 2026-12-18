@@ -90,6 +90,11 @@ C6_NEW = _ra(C6_NEW, '802E2D54', _cfg('GXBegin_sth', '802E2D54'))
 if _CFG is not None:   # __GXData's small-data slot: (base register, offset) as the game's GXBegin loads it
     C6_NEW = C6_NEW.replace('ctx->gpr[13] + (u32)(s32)(-23240)', 'ctx->gpr[%d] + (u32)(s32)(%d)' % tuple(_CFG['gxdata']))
     C6_NEW = C6_NEW.replace('from __GXData (r13 - 23240)', 'from __GXData (r%d %+d)' % tuple(_CFG['gxdata']))
+# The register GXBegin keeps the vertex count in when it stores the header (Sagas: r30).
+_COUNT = (_CFG or {}).get('GXBegin_count_reg', 30)
+if _COUNT != 30:
+    C6_OLD = C6_OLD.replace('sth     r30', 'sth     r%d' % _COUNT).replace('r_G30', 'r_G%d' % _COUNT)
+    C6_NEW = C6_NEW.replace('sth     r30', 'sth     r%d' % _COUNT).replace('r_G30', 'r_G%d' % _COUNT)
 sites = []
 skipped = []  # gpbatch blocks left on the byte path: (file, line, why)
 # A block is hooked only when it starts a command: its first store writes a compile-time constant command opcode

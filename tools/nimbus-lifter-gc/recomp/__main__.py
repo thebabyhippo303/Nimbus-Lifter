@@ -41,7 +41,7 @@ def emit(args):
     raw=Path(args.dol or args.rel).read_bytes()
     if args.rel:
         if args.rel_base is None:raise ValueError('REL emission requires --rel-base')
-        module=rel.load(raw,args.rel_base);peers=[];peer_hashes=[]
+        module=rel.load(raw,args.rel_base,args.rel_bss);peers=[];peer_hashes=[]
         for entry in args.rel_import:
             path,base=entry.rsplit('@',1);data=Path(path).read_bytes()
             peers.append(rel.load(data,int(base,0)))
@@ -50,7 +50,7 @@ def emit(args):
         image_identity={'format':'rel','sha256':digest(raw),'base':module.base,'id':module.identifier,
                         'imports':sorted(peer_hashes,key=lambda p:p['id'])}
     else:
-        if args.rel_import or args.rel_base is not None:raise ValueError('REL placement options require --rel')
+        if args.rel_import or args.rel_base is not None or args.rel_bss is not None:raise ValueError('REL placement options require --rel')
         image=dol.load(raw);image_identity={'format':'dol','sha256':digest(raw)}
     discovery=None
     if args.ranges:functions=ranges.read_ranges(Path(args.ranges).read_text())
@@ -360,6 +360,7 @@ def main(argv=None):
     container=command.add_mutually_exclusive_group()
     container.add_argument('--dol');container.add_argument('--rel')
     command.add_argument('--rel-base',type=lambda v:int(v,0))
+    command.add_argument('--rel-bss',type=lambda v:int(v,0),default=None)
     command.add_argument('--rel-import',action='append',default=[],metavar='FILE@BASE')
     source=command.add_mutually_exclusive_group()
     source.add_argument("--ranges");source.add_argument("--map")

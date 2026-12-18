@@ -29,7 +29,8 @@ class Module:
     def image(self):return Image(tuple(s for s in self.sections if s.data),self.prolog)
 
 
-def load(data,base):
+def load(data,base,bss=None):
+    """bss: the address OSLink was given for the module's BSS (None: right after the image)."""
     if len(data)<0x40:raise ValueError('truncated REL header')
     identifier,_,_,count,table,_,_,version,bss_size,rel_offset,imports,import_size=struct.unpack_from('>12I',data)
     header={1:0x40,2:0x48,3:0x4C}.get(version)
@@ -50,7 +51,7 @@ def load(data,base):
         else:
             bss_total+=size
             if bss_total>bss_size:raise ValueError('REL BSS sections exceed header size')
-            address=align(extent,bss_align);extent=address+size
+            address=align(extent if bss is None else bss+bss_total-size,bss_align);extent=max(extent,address+size)
             if extent>1<<32:raise ValueError('REL BSS address overflow')
             body=bytes(size)
         if executable and (address|size)&3:raise ValueError('unaligned REL code')

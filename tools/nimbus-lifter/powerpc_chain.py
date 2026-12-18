@@ -41,13 +41,21 @@ def gx_layout(path, regions):
     start, stop = map(addr,array(spec['gx_lib'],'gx_lib'))
     begin, store = map(addr,(spec['GXBegin'],spec['GXBegin_sth']))
     reg, offset = array(spec['gxdata'],'gxdata')
+    # GXBegin_count_reg: the register GXBegin keeps the vertex count in when it stores the
+    # command header (r30 in Sagas, r31 in Beyblade). GXBegin_external: this image (a REL)
+    # opens its draws through the main executable's GXBegin, which it does not contain.
+    count = spec.get('GXBegin_count_reg', 30)
+    external = spec.get('GXBegin_external', False)
+    if type(count) is not int or not 0<=count<32 or type(external) is not bool:
+        raise ValueError('bad GXBegin_count_reg or GXBegin_external')
     if (not start<=begin<store<stop or type(reg) is not int or not 0<=reg<32 or
             type(offset) is not int or not -32768<=offset<=32767 or
-            not any(r.start==begin and store<r.end for r in regions)):
+            (not external and not any(r.start==begin and store<r.end for r in regions))):
         raise ValueError('graphics hook does not describe a lifted function')
     # Only addresses and data registers are used. No symbol file is required.
     return dict(gx_lib=[f'{start:08X}',f'{stop:08X}'],GXBegin=f'{begin:08X}',
-                GXBegin_sth=f'{store:08X}',gxdata=[reg,offset])
+                GXBegin_sth=f'{store:08X}',gxdata=[reg,offset],
+                GXBegin_count_reg=count,GXBegin_external=external)
 
 
 def translate(p, tool, dst, args, cmd):
@@ -120,7 +128,7 @@ def translate(p, tool, dst, args, cmd):
             run('dgx/mk_c18e.py',work/'gx',work/'records')
             tree = work/'records'
             sites=(tree/'DGX_SITES.tsv').read_text().splitlines()
-            if sum('\tgxbegin-lift\t' in s for s in sites)!=1:
+            if sum('\tgxbegin-lift\t' in s for s in sites)!=(0 if cfg['GXBegin_external'] else 1):
                 raise ValueError('descriptor did not identify exactly one GXBegin header store')
         # The same dc-site runtime delta is present in independent ports.
         # Apply it only to the two support files, never to guest functions.

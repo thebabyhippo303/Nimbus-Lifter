@@ -4,6 +4,8 @@
 import argparse
 import json
 import os
+import re
+from types import SimpleNamespace
 from pathlib import Path
 import shutil
 import struct
@@ -172,6 +174,8 @@ def powerpc(p, tool, dst, args):
            '--batch', number(o.pop('batch',36),1,2048)]
     if 'rel_base' in o:
         cmd += ['--rel',p.input,'--rel-base',hex(number(o.pop('rel_base')))]
+        if 'rel_bss' in o:  # where OSLink places the module's BSS (default: right after its image)
+            cmd += ['--rel-bss',hex(number(o.pop('rel_bss')))]
         for i,row in enumerate(array(o.pop('rel_imports',[]),'rel_imports')):
             if not isinstance(row,dict) or set(row)!={'file','base'}:
                 raise ValueError('each REL import requires file and base')
@@ -198,6 +202,49 @@ def powerpc(p, tool, dst, args):
     report = json.loads((dst/'manifest.json').read_text())
     return dst, {"functions":report["function_count"],"entry":report["entry"],
                  "options_hash":report["options_hash"]}
+
+
+def gc_image(p, spec, i, out, tool, args, root):
+    """One more GameCube image (a REL) for the same native module.
+
+    spec: {"member": path on the main disc, or "file": a path; "profile": its own
+    gc profile (rel_base, rel_bss, gx_profile, ...); "prefix": e.g. "rel5_"}. The
+    image is lifted on its own and its objects are linked into the main module
+    with every symbol it defines renamed to prefix + name, so images that load
+    at the same address (menu.rel and battle.rel) live side by side and a host
+    finds each by its prefix (rel5_nimbus_get_module)."""
+    if (not isinstance(spec, dict) or set(spec) - {'member', 'file', 'profile', 'prefix'}
+            or ('member' in spec) == ('file' in spec) or 'profile' not in spec or 'prefix' not in spec):
+        raise ValueError('each image needs profile, prefix and one of member or file')
+    prefix = spec['prefix']
+    if not isinstance(prefix, str) or not re.fullmatch(r'[a-z][a-z0-9]{0,15}_', prefix):
+        raise ValueError('an image prefix is lower case letters and digits ending in _, e.g. rel5_')
+    folder = out / 'images' / prefix[:-1]
+    folder.mkdir(parents=True, exist_ok=False)   # one folder per prefix: prefixes are unique
+    media = folder / 'media'
+    media.mkdir()
+    if 'member' in spec:
+        if not isinstance(spec['member'], str) or p.media == p.input:
+            raise ValueError('an image member needs a disc as the main input')
+        sys.path.insert(0, str(TOOLS / 'nimbus-lifter-gc'))
+        from gxtex.disc import Disc
+        with Disc(p.media) as disc:
+            if spec['member'].lower() not in disc.by_path:
+                raise ValueError(f"{spec['member']} is not on the disc")
+            path = media / Path(spec['member']).name
+            path.write_bytes(disc.read(spec['member']))
+    else:
+        path = p.file(spec['file'], f'images[{i}].file')
+    sub = Profile(SimpleNamespace(profile=p.file(spec['profile'], f'images[{i}].profile'), input=path, target='gc'))
+    if 'images' in sub.options:
+        raise ValueError('an image cannot hold images')
+    src = folder / 'source'
+    src.mkdir()
+    units, metrics = powerpc(sub, tool, src, args)
+    sub.verify_inputs()
+    plan = prepare_sources('gc', sub.id, units, root / 'runtime', src)
+    return dict(prefix=prefix, id=sub.id, plan=plan, source=src, metrics=metrics,
+                member=spec.get('member'), input_sha256=sub.sha, inputs=sub.files)
 
 
 def gba(p, tool, dst, args):
@@ -274,6 +321,7 @@ def main(argv=None):
         if p.input != p.media:
             base['extracted'] = str(p.input.relative_to(out))
         base['image_sha256'] = image_hash
+        images = array(p.options.pop('images', []), 'images') if p.target == 'gc' else []
         fn = {'psp':psp,'ps2':ps2,'gc':powerpc,'gba':gba}[p.target]
         units, metrics = fn(p,tool,src,args)
         base.update(metrics=metrics, status='emitted', emit_seconds=round(time.monotonic()-started,3))
@@ -288,9 +336,16 @@ def main(argv=None):
         base.update(build_description='source/build.json', build_sha256=digest(src/'build.json'),
                     compilation_units=len(plan['units']),
                     source_manifest_sha256=digest(src/'SOURCE-SHA256SUMS'))
+        extra = [gc_image(p, spec, i, out, tool, args, root) for i, spec in enumerate(images)]
+        if extra:
+            base['images'] = [dict(prefix=e['prefix'], id=e['id'], member=e['member'], input_sha256=e['input_sha256'],
+                                   inputs=e['inputs'], metrics=e['metrics'], compilation_units=len(e['plan']['units']),
+                                   source=str(e['source'].relative_to(out)),
+                                   source_manifest_sha256=digest(e['source']/'SOURCE-SHA256SUMS')) for e in extra]
         if args.compile:
             dst=out/'native'
-            module=compile_module(plan,p.id,src,dst,args.jobs,args.cc,args.opt)
+            module=compile_module(plan,p.id,src,dst,args.jobs,args.cc,args.opt,
+                                  images=[(e['prefix'], e['plan'], e['source']) for e in extra])
             base.update(status='compiled',module=str(module.relative_to(out)),
                         module_sha256=digest(module),optimization=args.opt)
         p.verify_inputs()

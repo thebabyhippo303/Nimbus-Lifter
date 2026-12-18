@@ -196,6 +196,24 @@ __attribute__((weak, visibility("default"), noinline)) void nimbus_gx_spill(void
    that starts with an opcode's value, such as a 0 that reads as NOP): the block joins it and the joined bytes are
    decoded together. */
 static inline __attribute__((always_inline)) void ngx_gp_block(const unsigned char* b, unsigned n) {
+  if (__builtin_expect(nimbus_gx_draw_open != 0u, 0) && nimbus_gx_lift) {
+    /* GX allows no command between GXBegin and a draw's last vertex: while the open draw is incomplete these bytes
+       are its vertices, even when the block's first store is a constant (a vertex 0 reads as a NOP opcode). They join
+       the draw; a draw they complete leaves as one record, and the bytes past its end start the next command. */
+    if (sagas_gp_n > 4096u - n) nimbus_gx_lift(0);  /* no room: the draw's bytes so far go aside, it stays open */
+    __builtin_memcpy(sagas_gp_buf + sagas_gp_n, b, n);
+    sagas_gp_n += n;
+    nimbus_gx_tail_n = 0;
+    nimbus_gx_lift(2);
+    if (!nimbus_gx_draw_open && sagas_gp_n) {
+      unsigned char rest[4096];
+      const unsigned k = sagas_gp_n;
+      __builtin_memcpy(rest, sagas_gp_buf, k);
+      sagas_gp_n = 0;
+      ngx__decode(ngx_ready(), rest, k);
+    }
+    return;
+  }
   if (sagas_gp_n && !nimbus_gx_draw_open && !nimbus_gx_draw_raw && ngx__depth()) {
     NimbusGxStream* const s = nimbus_gx_stream;
     ngx__decode_pending(s);

@@ -10,7 +10,7 @@ from native import digest
 TARGETS = ('gc', 'gba', 'psp', 'ps2')
 ALLOWED = {
     'gc': {'map', 'ranges', 'signatures', 'passes', 'budget', 'batch', 'threshold', 'yield_points', 'chain', 'mmio_profile', 'gx_profile',
-           'rel_base','rel_imports'},
+           'rel_base','rel_bss','rel_imports','images'},
     'gba': {'accepted', 'trace', 'entries', 'entries_file', 'code_ranges', 'ram_copies',
             'lz77', 'ram_seed_check', 'rule_seeds', 'literal_entries', 'block_size', 'pointer_scan', 'infer_ram'},
     'psp': {'seeds', 'imports', 'prx_base', 'overlay_region', 'overlay_format', 'overlays',

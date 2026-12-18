@@ -130,30 +130,54 @@ def prepare_sources(target, module_id, folder, runtime, output, *, processor=Non
     return plan
 
 
-def compile_module(plan, module_id, folder, destination, jobs, cc, opt):
-    """Compile the portable output exactly as a downstream build would consume it."""
+def compile_module(plan, module_id, folder, destination, jobs, cc, opt, images=()):
+    """Compile the portable output exactly as a downstream build would consume it.
+
+    images: (prefix, plan, folder) for more images in the same module (GameCube
+    RELs). Each is linked on its own into one relocatable object and every
+    symbol it defines is renamed prefix + name, so two images at the same guest
+    address and their own runtime copies never collide; its exports are
+    checked under the prefix."""
     compiler = shutil.which(cc)
     if compiler is None:
         raise ValueError(f"missing compiler {cc}")
     compiler = str(Path(compiler).absolute())
+    objcopy = shutil.which("llvm-objcopy-20") or shutil.which("llvm-objcopy") or shutil.which("objcopy")
+    if images and objcopy is None:
+        raise ValueError("missing objcopy (needed to link images into one module)")
     sources = plan['units']
     flags = [*plan['flags'], '-'+opt]
     destination.mkdir(parents=True, exist_ok=False)
     binary = destination / (module_id + ".so")
     with tempfile.TemporaryDirectory(dir=destination, prefix=".obj-") as tmp:
-        def compile_one(item):
-            idx, src = item
-            obj = Path(tmp) / f"part{idx:05d}.o"
-            subprocess.run([compiler, *flags, "-c", str(src), "-o", str(obj)], cwd=folder, check=True)
-            return obj
-        with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
-            objects = list(pool.map(compile_one, enumerate(sources)))
+        def compile_all(units, cwd, unit_flags, out):
+            out.mkdir(parents=True, exist_ok=True)
+            def compile_one(item):
+                idx, src = item
+                obj = out / f"part{idx:05d}.o"
+                subprocess.run([compiler, *unit_flags, "-c", str(src), "-o", str(obj)], cwd=cwd, check=True)
+                return obj
+            with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+                return list(pool.map(compile_one, enumerate(units)))
+        objects = compile_all(sources, folder, flags, Path(tmp) / "main")
+        exports = list(plan['exports'])
+        for prefix, image_plan, image_folder in images:
+            parts = compile_all(image_plan['units'], image_folder, [*image_plan['flags'], '-'+opt], Path(tmp) / prefix)
+            joined = Path(tmp) / f"{prefix}image.o"
+            subprocess.run([compiler, "-r", "-nostdlib", "-o", str(joined), *map(str, parts)], check=True)
+            listing = subprocess.check_output(["nm", "--defined-only", "--extern-only", str(joined)], text=True)
+            names = sorted({line.split()[-1] for line in listing.splitlines() if line.split()})
+            renames = Path(tmp) / f"{prefix}renames.txt"
+            renames.write_text("".join(f"{n} {prefix}{n}\n" for n in names))
+            subprocess.run([objcopy, f"--redefine-syms={renames}", str(joined)], check=True)
+            objects.append(joined)
+            exports += [prefix + e for e in image_plan['exports']]
         result = Path(tmp) / "module.so"
         link_checks = ['-Wl,-z,defs'] if plan['target'] in ('gc','gba') else []
         subprocess.run([compiler, "-shared", *link_checks, "-o", str(result), *map(str, objects), "-lm"], check=True)
         symbols = subprocess.check_output(["nm", "-D", "--defined-only", str(result)], text=True)
         public = {s.split()[-1] for s in symbols.splitlines() if s.split()}
-        for expected in plan['exports']:
+        for expected in exports:
             if expected not in public:
                 raise ValueError("missing public module export: " + expected)
         os.replace(result, binary)
