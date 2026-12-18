@@ -1,0 +1,2 @@
+# rom	bytes	class (katam linker.ld:602-1025: the 424 sound/songs/midi objects between data/sound_data.o and src/main.o .rodata)
+08d41521	125107	sound-songs-section

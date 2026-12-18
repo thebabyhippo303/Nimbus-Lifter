@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "replacements": [],
+  "context": {
+    "sc_hle_hooks": [
+      {
+        "address": "0x80169970",
+        "symbol": "sagas_sc_hle",
+        "abi": "host-n5-tristate-v1",
+        "default_enabled": true,
+        "contract_sha256": "295feb2bfa1b0084a094b97b97d8825cdbb73593e52537ed077709f66fa0ea94",
+        "host_source_sha256": "4b5f51ce518df7025e763f15803fb84b7476eecd99dee9ba7eb3b5618ee9d983",
+        "host_binary_sha256": "11f6c74cee77089f736a4900b45bc3780d71d50374ae06f0b0abda92dab7b0ac"
+      }
+    ]
+  }
+}

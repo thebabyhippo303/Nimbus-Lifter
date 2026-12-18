@@ -1,0 +1,120 @@
+{
+  "another-road": {
+    "entry": "tools/psprecomp/variants/another-road/build_lifted.sh",
+    "executable": true,
+    "frozen_tree": "/home/charles-ruble/sbar-work/tree",
+    "path": "/home/charles-ruble/sbar-work/tree/tools/psprecomp/build_lifted.sh",
+    "resolved": "/home/charles-ruble/sbar-work/tree/tools/psprecomp/build_lifted.sh",
+    "seeds": {
+      "ULUS10234.tsv": {
+        "entry": "tools/psprecomp/variants/another-road/seeds/ULUS10234.tsv",
+        "sha256": "e001953485a47891592345438d992ff30eb93119ecd2dcb9374640e74d4e9f2e"
+      },
+      "ULUS10537.tsv": {
+        "entry": "tools/psprecomp/variants/another-road/seeds/ULUS10537.tsv",
+        "sha256": "3504f4f4ae163f2f4ddbd1d95d1dc999095f3a5df8031cc498685c1e6859a0f3"
+      }
+    },
+    "sha256": "2379ec6c28b9b049cda74bb91cc5d53bed3a1d9ea87b06308ffa7ae4e0543235"
+  },
+  "bleach23": {
+    "active_entry_verified": true,
+    "entry": "tools/psprecomp/variants/bleach23/build_lifted.sh",
+    "executable": true,
+    "frozen_tree": null,
+    "path": "/home/charles-ruble/bleach23/tree/tools/psprecomp/build_lifted.sh",
+    "resolved": "/home/charles-ruble/bleach23/tree/tools/psprecomp/build_lifted.sh",
+    "seeds": {
+      "NPHG00087.tsv": {
+        "entry": "tools/psprecomp/variants/bleach23/seeds/NPHG00087.tsv",
+        "sha256": "e2a48ede63fcd7ae72b5eaea22cb22de1425140dddd44da201438d09f7bade74"
+      },
+      "NPJH50107.tsv": {
+        "entry": "tools/psprecomp/variants/bleach23/seeds/NPJH50107.tsv",
+        "sha256": "a0b64abefc999bd500ebbb011b6b0b6e26293dccb59f666acf9758df142881ab"
+      },
+      "UCES00422.tsv": {
+        "entry": "tools/psprecomp/variants/bleach23/seeds/UCES00422.tsv",
+        "sha256": "6856ad526da3b84c2030ccbe28c27faa11bec02b181083fb7f0eb02dcd593dee"
+      },
+      "ULUS10081.tsv": {
+        "entry": "tools/psprecomp/variants/bleach23/seeds/ULUS10081.tsv",
+        "sha256": "a11ed41bff71136f3eaca582fc9d97f65dc451e4dfc38b12a11844e8a893b05c"
+      },
+      "ULUS10234.tsv": {
+        "entry": "tools/psprecomp/variants/bleach23/seeds/ULUS10234.tsv",
+        "sha256": "e001953485a47891592345438d992ff30eb93119ecd2dcb9374640e74d4e9f2e"
+      },
+      "ULUS10537.tsv": {
+        "entry": "tools/psprecomp/variants/bleach23/seeds/ULUS10537.tsv",
+        "sha256": "3504f4f4ae163f2f4ddbd1d95d1dc999095f3a5df8031cc498685c1e6859a0f3"
+      }
+    },
+    "sha256": "d94716c1ab93daecaf75de42852c314127ee50ac595c14035d01f2ce672a4a6b"
+  },
+  "npov": {
+    "entry": "tools/psprecomp/variants/another-road/build_lifted.sh",
+    "executable": true,
+    "frozen_tree": "/home/charles-ruble/npov-psp",
+    "path": "/home/charles-ruble/npov-psp/tools/psprecomp/build_lifted.sh",
+    "resolved": "/home/charles-ruble/npov-psp/tools/psprecomp/build_lifted.sh",
+    "seeds": {
+      "ULUS10081.tsv": {
+        "entry": "tools/psprecomp/variants/npov/seeds/ULUS10081.tsv",
+        "sha256": "a11ed41bff71136f3eaca582fc9d97f65dc451e4dfc38b12a11844e8a893b05c"
+      },
+      "ULUS10234.tsv": {
+        "entry": "tools/psprecomp/variants/npov/seeds/ULUS10234.tsv",
+        "sha256": "e001953485a47891592345438d992ff30eb93119ecd2dcb9374640e74d4e9f2e"
+      },
+      "ULUS10537.tsv": {
+        "entry": "tools/psprecomp/variants/npov/seeds/ULUS10537.tsv",
+        "sha256": "3504f4f4ae163f2f4ddbd1d95d1dc999095f3a5df8031cc498685c1e6859a0f3"
+      }
+    },
+    "sha256": "2379ec6c28b9b049cda74bb91cc5d53bed3a1d9ea87b06308ffa7ae4e0543235"
+  },
+  "ttt-host": {
+    "entry": "tools/psprecomp/variants/ttt-host/build_lifted.sh",
+    "executable": true,
+    "frozen_tree": "/home/charles-ruble/ttt-work/host/tree",
+    "path": "/home/charles-ruble/ttt-work/host/tree/tools/psprecomp/build_lifted.sh",
+    "resolved": "/home/charles-ruble/ttt-work/host/tree/tools/psprecomp/build_lifted.sh",
+    "seeds": {
+      "ULUS10537.tsv": {
+        "entry": "tools/psprecomp/variants/ttt-host/seeds/ULUS10537.tsv",
+        "sha256": "a71d944b95e4c09525395e818fce3a34a7635419525fec9be0a13c440a80db16"
+      }
+    },
+    "sha256": "072585e23fd379d7c924812db1cb5e6890ba1950fdacb54175e8c4933a9cb197"
+  },
+  "ttt-relift": {
+    "entry": "tools/psprecomp/variants/ttt-relift/build_lifted.sh",
+    "executable": true,
+    "frozen_tree": "/home/charles-ruble/ttt-work/relift-c2/tree",
+    "path": "/home/charles-ruble/ttt-work/relift-c2/tree/tools/psprecomp/build_lifted.sh",
+    "resolved": "/home/charles-ruble/ttt-work/relift-c2/tree/tools/psprecomp/build_lifted.sh",
+    "seeds": {
+      "ULUS10537.tsv": {
+        "entry": "tools/psprecomp/variants/ttt-relift/seeds/ULUS10537.tsv",
+        "sha256": "3504f4f4ae163f2f4ddbd1d95d1dc999095f3a5df8031cc498685c1e6859a0f3"
+      }
+    },
+    "sha256": "c5ee56cef7a3afb335a14a0eb17f83eaf082c9b70c599c53e56ecaec03ea8f05"
+  },
+  "ttt-root": {
+    "active_entry_verified": true,
+    "entry": "tools/psprecomp/variants/ttt-root/build_lifted.sh",
+    "executable": true,
+    "frozen_tree": null,
+    "path": "/home/charles-ruble/ttt-work/psprecomp/build_lifted.sh",
+    "resolved": "/home/charles-ruble/ttt-work/psprecomp/build_lifted.sh",
+    "seeds": {
+      "ULUS10537.tsv": {
+        "entry": "tools/psprecomp/variants/ttt-root/seeds/ULUS10537.tsv",
+        "sha256": "a71d944b95e4c09525395e818fce3a34a7635419525fec9be0a13c440a80db16"
+      }
+    },
+    "sha256": "9b3ec63a8aa9d65dca8db46e171189b6a656deb016487a20e31a5a4e2b07c296"
+  }
+}

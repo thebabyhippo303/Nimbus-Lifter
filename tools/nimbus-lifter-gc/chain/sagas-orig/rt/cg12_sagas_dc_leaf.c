@@ -1,0 +1,67 @@
+/* core-opt dcx: in-place calls of leaf hybrid replacements (see sagas_dc.h). */
+#include <stdlib.h>
+#define SD_WORDS ((DOLRECOMP_LOOKUP_PAGES << DOLRECOMP_LOOKUP_PAGE_SHIFT) >> 2)
+unsigned char sagas_dc_leaf[SD_WORDS];
+extern const unsigned hy_repl_count;
+extern const u32 hy_repl_addrs[];
+extern const unsigned char sagas_hybrid_has_calls[];
+/* the tree TUs only see generated.h's stub dolrecomp_dispatch_replacement() (returns 0); the
+   dispatcher runs the real replacement switch first, which is all a leaf call needs */
+int sagas_dispatch(CPUState* ctx, u32 address);
+int sagas_hybrid_dc_call(CPUState* ctx, u32 pc);  /* core-opt bridge: direct table call */
+__attribute__((constructor)) static void sagas_dc_leaf_init(void) {
+    /* the hybrid bridge's yield points always go through the dispatcher */
+    static const u32 yield[] = {0x8016B6F8u,0x8016B778u,0x8016D1C0u,0x8016F248u,0x8016F470u,0x8016F4A0u,
+                                0x8016FAA4u,0x8016FD2Cu,0x8016FE9Cu,0x8016FF88u,0x8017E988u,0x80185E44u};
+    if (getenv("SAGAS_DC_LEAF") && *getenv("SAGAS_DC_LEAF") == '0') return;
+    for (unsigned i = 0; i < hy_repl_count; i++) {
+        u32 a = hy_repl_addrs[i], w = (a - DOLRECOMP_LOOKUP_BASE) >> 2;
+        if ((a & 3u) || w >= SD_WORDS) continue;  /* opt4b: replacements with guest calls too (bridge decides) */
+        int y = 0; for (unsigned k = 0; k < sizeof yield / sizeof yield[0]; k++) y |= yield[k] == a;
+        if (!y) sagas_dc_leaf[w] = 1;
+    }
+}
+int sagas_cg_inline = 1;
+__attribute__((constructor)) static void sagas_cg_inline_init(void) {
+    const char* e = getenv("SAGAS_CG_INLINE");
+    if (e && e[0] == '0') sagas_cg_inline = 0;
+}
+int sagas_dc_leaf_call(CPUState* ctx, u32 target, u32 ret) {
+    if (sagas_dc_depth >= SAGAS_DC_MAX_DEPTH || ctx->downcount <= -(s64)SAGAS_DC_BUDGET) return 0;
+    s64 before = ctx->downcount;
+    ctx->downcount = 0;
+    sagas_dc_depth++;
+    int ran = sagas_hybrid_dc_call(ctx, target);
+    sagas_dc_depth--;
+    ctx->downcount += before;
+    if (!ran) { ctx->pc = target; return 0; }
+    return ctx->pc == ret && !ctx->exception && ctx->downcount > -(s64)SAGAS_DC_BUDGET;
+}
+/* inc-fp: inline FP fast paths on (host: FPSCR status off) */
+int sagas_fp_fast;
+/* opt4: the standalone host maps guest RAM at this address (cpu/cpu.h SAGAS_FIXED_RAM_BASE) */
+const unsigned long long sagas_fixed_ram_base = SAGAS_FIXED_RAM_BASE;
+/* opt5: shared GX gather-pipe buffer (cpu/cpu.h SAGAS_GP_TRY); the host flushes it */
+unsigned char sagas_gp_buf[SAGAS_GP_CAP + 8];
+unsigned sagas_gp_n;
+int sagas_gp_direct;
+unsigned char* sagas_vmem;
+const unsigned sagas_gp_cap = SAGAS_GP_CAP;
+/* inc-opt7 fastmem runtime symbols, appended to the tree's sagas_dc_leaf.c (tools/cg). The host
+   maps guest memory at sagas_fastmem_base and redirects faults through the cg_extable entries. */
+char sagas_fm_dep;
+const unsigned long long sagas_fastmem_base = 0x7C0000000000ull;
+extern const int __start_cg_extable[] __attribute__((weak, visibility("hidden")));
+extern const int __stop_cg_extable[] __attribute__((weak, visibility("hidden")));
+/* entries: pairs of self-relative int32 (faulting instruction, slow-path label) */
+const int* sagas_fastmem_extable(const int** end) { *end = __stop_cg_extable; return __start_cg_extable; }
+
+/* tools/cg/callproto.py runtime */
+/* indirect-call inline cache miss: the generated function the dispatcher runs for target
+   (sagas_dispatch: sd_fn[w], built from and checked against dolrecomp_find_original) */
+void (*cp_icall_miss(u32 target, cp_ic_t* ic))(CPUState*) {
+    DolRecompFunction fn = dolrecomp_find_original(target);
+    ic->t = target; ic->f = fn;
+    return fn;
+}
+int cp_icall_do(CPUState* ctx, u32 target, u32 ret, cp_ic_t* ic) { return cp_icall_body(ctx, target, ret, ic); }

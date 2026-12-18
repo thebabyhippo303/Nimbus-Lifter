@@ -1,0 +1,9 @@
+include r5-cs until 10478
+start 10478
+w 10
+a FF 80 80 80 20
+w 40
+shot r1
+a 80 FF 80 80 20
+w 40
+shot r2

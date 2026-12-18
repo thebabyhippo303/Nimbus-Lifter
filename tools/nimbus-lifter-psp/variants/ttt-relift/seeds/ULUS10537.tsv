@@ -1,0 +1,10 @@
+#address	region	kind	note
+# THE canonical strong-seed list for ULUS10537 (derived addresses only; no game bytes). ONE format for every tool:
+#   <8-hex address> TAB <region> TAB <kind> TAB <note>      region: main | ov_<PACKFILE offset, 8 hex> (ADR-4 overlay name) | image name (ov53b000)
+# Readers: tools/psprecomp/lift.py --seeds, host-n6/psp_tools/lift_seeded.py, relift_loop.sh (both), relift_modes.sh. Writer: seeds_from_log.py.
+# kind: host-missing-entry = a runtime NO_ENTRY trap found it. The same caller (ra 0x08a5a804) lands in different overlays, so seeds are per overlay.
+# Merged 2026-11-05 (fixa3c, review F1) from: the first file (host boot-1), games/ULUS10537/MODESA-lifter-seeds.tsv (MODES-A core1), and every
+# LOUD TRAP kind 5 line in tonight's boot logs (texcov, hostlift, modesa); MIDNIGHT/INPUT-DELAY/MP-2V2 runs contain no NO_ENTRY lines.
+08a81d48	ov_0053b000	host-missing-entry	NO_ENTRY at runtime (host boot-1, 2026-11-05), jalr from main 0x08a5a7fc, ra 0x08a5a804; TRAPS.tsv T01
+08a8de7c	ov_0056f800	host-missing-entry	NO_ENTRY at runtime (host/lift-seeded boot logs, field 1734, overlay 3), ra 0x08a5a804; TRAPS.tsv T02
+08a816e4	ov_02fb1000	host-missing-entry	NO_ENTRY at runtime (modes-a cus1.txt, Customize, field 1353), caller ra 08a5a804; MODES-A.md; run5 core lacked it, core1 had it

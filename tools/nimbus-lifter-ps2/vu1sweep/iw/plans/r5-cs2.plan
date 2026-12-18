@@ -1,0 +1,12 @@
+boot
+w 2
+p DOWN
+w 40
+p X
+w 300
+p DOWN
+w 30
+shot menu
+p X
+w 300
+shot cs

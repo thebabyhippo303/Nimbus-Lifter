@@ -1,0 +1,77 @@
+{
+ "games": {
+  "UCES00422": {
+   "at3p_streams": 8,
+   "core_source": "98c780b1168a9156",
+   "core_source_kind": "psp-lift-id-v1",
+   "disc": {
+    "atrac_files": 2,
+    "psmf_with_atrac_audio": 14
+   },
+   "entry_points": [
+    "sceAtracDecodeData",
+    "sceAtracSetDataAndGetID",
+    "sceMpegAtracDecode",
+    "sceMpegGetAtracAu"
+   ],
+   "imports_sha256_16": "a0df688a9ad34a19",
+   "needs_atrac3plus": true,
+   "why": "sceAtrac API + 8 ATRAC3plus RIFF/OMA stream(s) on the disc; sceMpeg ATRAC + 14 PSMF with ATRAC3plus sound"
+  },
+  "ULUS10081": {
+   "at3p_streams": 262,
+   "core_source": "1afc28ebd99bef34",
+   "core_source_kind": "psp-lift-id-v1",
+   "disc": {
+    "atrac_files": 5,
+    "psmf_with_atrac_audio": 0
+   },
+   "entry_points": [
+    "sceAtracDecodeData",
+    "sceAtracSetDataAndGetID",
+    "sceMpegAtracDecode",
+    "sceMpegGetAtracAu"
+   ],
+   "imports_sha256_16": "268532d3864e6aa3",
+   "needs_atrac3plus": true,
+   "why": "sceAtrac API + 262 ATRAC3plus RIFF/OMA stream(s) on the disc"
+  },
+  "ULUS10234": {
+   "at3p_streams": 1439,
+   "core_source": "0f5347f61dddc71e",
+   "core_source_kind": "psp-lift-id-v1",
+   "disc": {
+    "atrac_files": 7,
+    "psmf_with_atrac_audio": 1
+   },
+   "entry_points": [
+    "sceAtracDecodeData",
+    "sceAtracSetDataAndGetID",
+    "sceMpegAtracDecode",
+    "sceMpegGetAtracAu"
+   ],
+   "imports_sha256_16": "c17f9975510678c1",
+   "needs_atrac3plus": true,
+   "why": "sceAtrac API + 1439 ATRAC3plus RIFF/OMA stream(s) on the disc; sceMpeg ATRAC + 1 PSMF with ATRAC3plus sound"
+  },
+  "ULUS10537": {
+   "at3p_streams": 0,
+   "core_source": "37016334e45a129e",
+   "core_source_kind": "psp-lift-id-v1",
+   "disc": {
+    "atrac_files": 0,
+    "psmf_with_atrac_audio": 0
+   },
+   "entry_points": [
+    "sceAtracGetAtracID",
+    "sceAtracLowLevelDecode",
+    "sceAtracLowLevelInitDecoder"
+   ],
+   "imports_sha256_16": "832aa548a55bb43a",
+   "needs_atrac3plus": false,
+   "why": "no reachable ATRAC3plus: ATRAC API but no ATRAC3plus data"
+  }
+ },
+ "generated_by": "tools/psprecomp/at3p_need.py",
+ "schema": "nimbus.atrac-use.v1"
+}

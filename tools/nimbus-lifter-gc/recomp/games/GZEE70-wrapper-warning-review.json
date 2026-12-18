@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "scope": "Compiler diagnostics only, not licensing exceptions or replacement qualification. Uninitialized-use diagnostics remain errors.",
+  "census_report_sha256": "713b34b3576df53ef3c59a8a1004a2649ab3f527f5987cdca474a7a96e44e8a8",
+  "sources": [
+    {
+      "path": "/home/charles-ruble/sagas-gpu-test/hybrid-audit-20261020/source/tw/tw_8003B6AC.c",
+      "sha256": "d7945997b5cf90dc9d52603251507f37a040a27e5a25d07c3eea5b0c11b97aa8",
+      "warnings": [
+        "tautological-bitwise-compare"
+      ],
+      "reason": "Guest DOL at 0x8003B714 masks to 0xFF, then 0x8003B718 compares with 0x30C. The impossible comparison is the guest behavior and remains unchanged."
+    },
+    {
+      "path": "/home/charles-ruble/sagas-gpu-test/hybrid-audit-20261020/source/tw/tw_8017FC28.c",
+      "sha256": "8b378f4e9a6d4120a1705e24ed5ac27676c4bf5d3d7f2c4472ebd2cffd61335c",
+      "warnings": [
+        "sign-compare"
+      ],
+      "reason": "Preserve the accepted wrapper C usual arithmetic conversions; no signedness or comparison semantics are changed."
+    },
+    {
+      "path": "/home/charles-ruble/sagas-gpu-test/hybrid-audit-20261020/source/tw/tw_8018DFEC.c",
+      "sha256": "6eddc48f589745d51b5065d90dabc3929a5ee979ddfb7742aef9240a6fbba59b",
+      "warnings": [
+        "sign-compare"
+      ],
+      "reason": "Preserve the accepted wrapper C usual arithmetic conversions; no signedness or comparison semantics are changed."
+    },
+    {
+      "path": "/home/charles-ruble/sagas-gpu-test/hybrid-audit-20261020/source/tw/tw_8019D8F8.c",
+      "sha256": "fcfeb3c51c083a8ff9c3b8a405b3221ec62ecb485f10f09570487caa39a5ead2",
+      "warnings": [
+        "sign-compare"
+      ],
+      "reason": "Preserve the accepted wrapper C usual arithmetic conversions; no signedness or comparison semantics are changed."
+    },
+    {
+      "path": "/home/charles-ruble/sagas-gpu-test/hybrid-audit-20261020/source/tw/tw_801D7130.c",
+      "sha256": "a1858e9fa14ec5ea3bd647a647525ba4514fe96f84e89fe456c7afb8fe84311c",
+      "warnings": [
+        "sign-compare"
+      ],
+      "reason": "Preserve the accepted wrapper C usual arithmetic conversions; no signedness or comparison semantics are changed."
+    },
+    {
+      "path": "/home/charles-ruble/sagas-gpu-test/hybrid-audit-20261020/source/tw/tw_80233A18.c",
+      "sha256": "4f1b8bd65d16a8210e02d99f230d60ff12aaf3cd733d340b287348589362dbea",
+      "warnings": [
+        "sign-compare"
+      ],
+      "reason": "Preserve the accepted wrapper C usual arithmetic conversions; no signedness or comparison semantics are changed."
+    },
+    {
+      "path": "/home/charles-ruble/sagas-gpu-test/hybrid-audit-20261020/source/tw/tw_80234FA8.c",
+      "sha256": "d6ce17b19496526575b7f8f6378219b5a0a47f899524199a1ae880115c7a72c1",
+      "warnings": [
+        "sign-compare"
+      ],
+      "reason": "Preserve the accepted wrapper C usual arithmetic conversions; no signedness or comparison semantics are changed."
+    },
+    {
+      "path": "/home/charles-ruble/sagas-gpu-test/hybrid-audit-20261020/source/tw/tw_8023A710.c",
+      "sha256": "fbd490b8596ed57c4ef84ec4939205c9c1433988aceaa05bb36642169c41edc4",
+      "warnings": [
+        "sign-compare"
+      ],
+      "reason": "Preserve the accepted wrapper C usual arithmetic conversions; no signedness or comparison semantics are changed."
+    },
+    {
+      "path": "/home/charles-ruble/sagas-gpu-test/hybrid-audit-20261020/source/tw/tw_80294080.c",
+      "sha256": "7b03f76656a9c6be0a27d78f58a1ebdab4b656782d5a23c55f7f91d6edc8ad6d",
+      "warnings": [
+        "sign-compare"
+      ],
+      "reason": "Preserve the accepted wrapper C usual arithmetic conversions; no signedness or comparison semantics are changed."
+    }
+  ]
+}

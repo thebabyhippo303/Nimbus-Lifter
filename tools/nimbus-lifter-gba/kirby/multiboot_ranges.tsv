@@ -1,0 +1,11 @@
+# rom	bytes	kind (data/multi_boot_images.s)
+08d6dd04	17092	multiboot-loader
+08d71fc8	125604	multiboot-client
+08d90a6c	16688	multiboot-loader
+08d94b9c	125548	multiboot-client
+08e1ba58	17360	multiboot-loader
+08e1fe28	141328	multiboot-client
+08e52f94	18692	multiboot-loader
+08e57898	165892	multiboot-client
+08e8009c	18544	multiboot-loader
+08e8490c	165900	multiboot-client

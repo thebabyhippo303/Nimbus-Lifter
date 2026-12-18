@@ -1,0 +1,37 @@
+include r5-dmm until 35000
+start 35000
+w 500
+p X
+w 90
+shot m0
+a 80 00 80 80 40
+w 90
+shot m1
+p X
+w 150
+shot x1
+p X
+w 150
+shot x2
+p X
+w 150
+shot x3
+p X
+w 150
+shot x4
+p X
+w 150
+shot x5
+p X
+w 150
+shot x6
+p X
+w 150
+shot x7
+p X
+w 150
+shot x8
+w 1500
+shot y1
+w 1500
+shot y2

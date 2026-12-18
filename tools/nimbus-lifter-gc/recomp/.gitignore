@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+out/
+*.dol
+*.rel
+*.iso
+*.gcm
+*.raw

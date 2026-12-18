@@ -1,0 +1,4 @@
+#address	region	kind	note
+# Strong discovery seeds for ULUS10537 (derived addresses only; no game bytes). Use: lift.py --seeds seeds/ULUS10537.tsv
+# region: main | ov_<PACKFILE offset> (ADR-4 overlay name). kind: host-missing-entry = a runtime NO_ENTRY trap found it.
+08a81d48	ov_0053b000	host-missing-entry	NO_ENTRY at runtime (host boot-1, 2026-11-05), jalr from main 0x08a5a7fc, ra 0x08a5a804

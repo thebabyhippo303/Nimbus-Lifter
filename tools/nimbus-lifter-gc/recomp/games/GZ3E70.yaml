@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "game": "GZ3E70",
+  "inputs": {
+    "dol": "{home}/agentlab/luna-01-disk/workspace/nimbus-fixtures/GZ3E70/main.dol",
+    "map": "../../games/GZ3E70/map/funcscan.map"
+  },
+  "defaults": {"budget": 256, "passes": [], "mutable": false, "hand": null},
+  "functions": {}
+}

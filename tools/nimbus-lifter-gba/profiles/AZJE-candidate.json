@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "game_id": "AZJE",
+  "rom_sha256": "588fd0bb53541a0c0ac49cc4192226988ab307dc3bee3c8328ee1a952d52091c",
+  "status": "candidate-not-qualified",
+  "complete": false,
+  "entries": [
+    "0x08000000"
+  ],
+  "code_ranges": [
+    {
+      "start": "0x08000000",
+      "end": "0x0804a1cc",
+      "review": "candidate section partition; memcpy/memset code tail precedes DMA pointer data table; overlays/outside targets not yet proved absent"
+    }
+  ],
+  "ram_code_copies": [
+    {
+      "source": "0x08000104",
+      "destination": "0x03005190",
+      "length": "0x800",
+      "thumb": false,
+      "evidence": "boot DMA3 source/destination/count plus immutable ROM bytes"
+    },
+    {
+      "source": "0x08001ce8",
+      "destination": "0x030059a0",
+      "length": "0x200",
+      "thumb": true,
+      "evidence": "boot CpuSet copies Thumb-tagged source08001ce9 with low physical bits ignored"
+    },
+    {
+      "source": "0x08046e2c",
+      "destination": "0x03000508",
+      "length": "0x380",
+      "thumb": true,
+      "evidence": "boot CpuSet; Thumb veneer switches to ARM inside the copied routine"
+    },
+    {
+      "source": "0x0800023c",
+      "destination": "0x03005c90",
+      "length": "0x40",
+      "thumb": false,
+      "evidence": "immutable ROM routine and following literal match the RAM routine; copy-path review remains required"
+    }
+  ],
+  "notes": [
+    "Contains no ROM/BIOS bytes. All addresses/ranges are review evidence, not a release qualification.",
+    "Instruction recordings validate these candidates and expose gaps; they do not prove whole-program completeness.",
+    "Literal data remains readable outside executable ranges. All excluded direct edges and pointer targets must be reviewed."
+  ]
+}

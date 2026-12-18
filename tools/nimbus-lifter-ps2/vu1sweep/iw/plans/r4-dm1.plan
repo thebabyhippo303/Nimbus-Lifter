@@ -1,0 +1,20 @@
+boot
+w 2
+shot menu
+p X
+w 60
+shot a
+w 120
+shot b
+w 180
+shot c
+p X
+w 120
+shot d
+w 180
+shot e
+p X
+w 180
+shot f
+w 240
+shot g

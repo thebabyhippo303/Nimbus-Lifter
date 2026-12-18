@@ -1,0 +1,2 @@
+# rom	bytes	class (katam linker.ld: .text up to the first .rodata label 0815BDD8)
+08000000	1424856	code-section

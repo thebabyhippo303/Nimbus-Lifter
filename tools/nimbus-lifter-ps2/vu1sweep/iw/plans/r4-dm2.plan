@@ -1,0 +1,22 @@
+boot
+w 2
+p X
+w 180
+p DOWN
+w 20
+shot cont
+p X
+w 300
+shot a
+w 300
+shot b
+p X
+w 120
+shot c
+w 200
+shot d
+p X
+w 200
+shot e
+w 300
+shot f

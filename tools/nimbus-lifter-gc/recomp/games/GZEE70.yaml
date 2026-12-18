@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "game": "GZEE70",
+  "inputs": {
+    "dol": "{home}/agentlab/luna-01-disk/workspace/dbzsagas/private/orig/GZEE70/sys/main.dol",
+    "ranges": "{home}/agentlab/luna-01-disk/workspace/dbzsagas/experiments/dolrecomp_hybrid_20261019/store/dolrecomp_static/pf-20261019T0702-492c899d/generated/ranges.tsv",
+    "batches": "GZEE70.batches.json"
+  },
+  "defaults": {"budget": 256, "passes": [], "mutable": false, "hand": null},
+  "functions": {},
+  "legacy_recipe": {
+    "test_only": true,
+    "experiment": "{home}/agentlab/luna-01-disk/workspace/dbzsagas/experiments/core-opt-20261021",
+    "integration_tool": "{home}/sagas-gpu-test/core-opt-20261021/tools/cg/mk_c17int.py",
+    "rename_tool": "{tools}/tools/nimbus-recompile/prelude_rename.py",
+    "overlay_directory": "{home}/sagas-gpu-test/llvm-core-20261022/c16-inline-overlay",
+    "base": "c17g-all2",
+    "header_steps": ["fpfast", "tie", "f32", "dcreg"],
+    "native": ["c17bca", "c17bl"],
+    "integration_flags": ["--fmbase"],
+    "integration": "tree-c18i",
+    "reference": "tree-c18p",
+    "omit_null_metadata": ["crtern_sites"],
+    "rename_replacements": {
+      "sagas_dc.h": "{home}/sagas-gpu-test/llvm-core-20261022/c16-inline-overlay/sagas_dc_c18p.h",
+      "func_802D0320.c": "{home}/sagas-gpu-test/llvm-core-20261022/c16-inline-overlay/func_802D0320_c18p.c"
+    },
+    "bridge_overlay": "{home}/sagas-gpu-test/llvm-core-20261022/c16-inline-overlay/overlay-bridge-c18p-ncpu.yaml",
+    "runtime": "{home}/nimbus/runtime/nimbus-cpu-r2/src/nimbus_cpu.c"
+  }
+}

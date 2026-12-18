@@ -1,0 +1,21 @@
+boot
+w 2
+p DOWN
+w 20
+p DOWN
+w 20
+p DOWN
+w 20
+p DOWN
+w 20
+p X
+w 240
+p DOWN
+w 25
+p X
+w 60
+p DOWN
+w 30
+p X
+w 60
+shot reload_ctrl

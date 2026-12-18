@@ -1,0 +1,17 @@
+boot
+w 2
+p X
+w 400
+a 80 FF 80 80 12
+w 40
+shot a
+p X
+w 300
+shot b
+w 300
+shot c
+p X
+w 300
+shot d
+w 400
+shot e

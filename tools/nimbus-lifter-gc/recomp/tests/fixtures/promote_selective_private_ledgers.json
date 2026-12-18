@@ -1,0 +1,281 @@
+{
+  "basis": "frozen OWN private compiled-contract002 static ledgers; product tests do not load EV",
+  "fixtures": {
+    "escaped": {
+      "ledger": {
+        "activation": false,
+        "all_promoted_slots": [],
+        "decisions": [],
+        "implicit_exit_sites": 3,
+        "limitations": [
+          "No CFG frequency, compiler alias analysis, register pressure, spills, instruction cost or speed prediction.",
+          "Static source exit sites include unreachable/default/fallthrough exits; compiler may remove or merge them.",
+          "All-entry initialized locals and existing conservative alias/helper barriers remain."
+        ],
+        "model": "unweighted static CPU-state-access count",
+        "qualified": false,
+        "schema": 1,
+        "selected_slots": [],
+        "speed_prediction": false
+      },
+      "private_receipt_sha256": "39cdd4a862ac20f2dd74ea58f285bf1d31e1872a29aa136230faca9ce8a84875"
+    },
+    "mixed": {
+      "ledger": {
+        "activation": false,
+        "all_promoted_slots": [
+          "gpr[3]",
+          "gpr[4]",
+          "gpr[5]",
+          "gpr[6]"
+        ],
+        "decisions": [
+          {
+            "entry_loads": 1,
+            "explicit_flushes": 0,
+            "explicit_reloads": 0,
+            "implicit_exit_flushes": 3,
+            "promoted_state_accesses": 4,
+            "raw_reads": 8,
+            "raw_state_accesses": 16,
+            "raw_writes": 8,
+            "residual_state_reads": 0,
+            "residual_state_writes": 0,
+            "selected": true,
+            "slot": "gpr[3]",
+            "static_saving": 12
+          },
+          {
+            "entry_loads": 1,
+            "explicit_flushes": 0,
+            "explicit_reloads": 0,
+            "implicit_exit_flushes": 0,
+            "promoted_state_accesses": 1,
+            "raw_reads": 1,
+            "raw_state_accesses": 1,
+            "raw_writes": 0,
+            "residual_state_reads": 0,
+            "residual_state_writes": 0,
+            "selected": false,
+            "slot": "gpr[4]",
+            "static_saving": 0
+          },
+          {
+            "entry_loads": 1,
+            "explicit_flushes": 0,
+            "explicit_reloads": 0,
+            "implicit_exit_flushes": 3,
+            "promoted_state_accesses": 4,
+            "raw_reads": 0,
+            "raw_state_accesses": 1,
+            "raw_writes": 1,
+            "residual_state_reads": 0,
+            "residual_state_writes": 0,
+            "selected": false,
+            "slot": "gpr[5]",
+            "static_saving": -3
+          },
+          {
+            "entry_loads": 1,
+            "explicit_flushes": 0,
+            "explicit_reloads": 0,
+            "implicit_exit_flushes": 0,
+            "promoted_state_accesses": 1,
+            "raw_reads": 8,
+            "raw_state_accesses": 8,
+            "raw_writes": 0,
+            "residual_state_reads": 0,
+            "residual_state_writes": 0,
+            "selected": true,
+            "slot": "gpr[6]",
+            "static_saving": 7
+          }
+        ],
+        "implicit_exit_sites": 3,
+        "limitations": [
+          "No CFG frequency, compiler alias analysis, register pressure, spills, instruction cost or speed prediction.",
+          "Static source exit sites include unreachable/default/fallthrough exits; compiler may remove or merge them.",
+          "All-entry initialized locals and existing conservative alias/helper barriers remain."
+        ],
+        "model": "unweighted static CPU-state-access count",
+        "qualified": false,
+        "schema": 1,
+        "selected_slots": [
+          "gpr[3]",
+          "gpr[6]"
+        ],
+        "speed_prediction": false
+      },
+      "private_receipt_sha256": "4f99c7dc714265f3c49f0925175da2a86a3cb3417c5fecbdc34ecddb33ce3894"
+    },
+    "read_only": {
+      "ledger": {
+        "activation": false,
+        "all_promoted_slots": [
+          "gpr[3]"
+        ],
+        "decisions": [
+          {
+            "entry_loads": 1,
+            "explicit_flushes": 0,
+            "explicit_reloads": 0,
+            "implicit_exit_flushes": 0,
+            "promoted_state_accesses": 1,
+            "raw_reads": 4,
+            "raw_state_accesses": 4,
+            "raw_writes": 0,
+            "residual_state_reads": 0,
+            "residual_state_writes": 0,
+            "selected": true,
+            "slot": "gpr[3]",
+            "static_saving": 3
+          }
+        ],
+        "implicit_exit_sites": 3,
+        "limitations": [
+          "No CFG frequency, compiler alias analysis, register pressure, spills, instruction cost or speed prediction.",
+          "Static source exit sites include unreachable/default/fallthrough exits; compiler may remove or merge them.",
+          "All-entry initialized locals and existing conservative alias/helper barriers remain."
+        ],
+        "model": "unweighted static CPU-state-access count",
+        "qualified": false,
+        "schema": 1,
+        "selected_slots": [
+          "gpr[3]"
+        ],
+        "speed_prediction": false
+      },
+      "private_receipt_sha256": "d4131138b10c37a164d4a882b505376150f6c8540bfc0f7e09df3b2f3a77bee9"
+    },
+    "selected_alias": {
+      "ledger": {
+        "activation": false,
+        "all_promoted_slots": [
+          "gpr[3]",
+          "gpr[4]",
+          "gpr[6]"
+        ],
+        "decisions": [
+          {
+            "entry_loads": 1,
+            "explicit_flushes": 1,
+            "explicit_reloads": 1,
+            "implicit_exit_flushes": 3,
+            "promoted_state_accesses": 6,
+            "raw_reads": 16,
+            "raw_state_accesses": 32,
+            "raw_writes": 16,
+            "residual_state_reads": 0,
+            "residual_state_writes": 0,
+            "selected": true,
+            "slot": "gpr[3]",
+            "static_saving": 26
+          },
+          {
+            "entry_loads": 1,
+            "explicit_flushes": 0,
+            "explicit_reloads": 1,
+            "implicit_exit_flushes": 0,
+            "promoted_state_accesses": 2,
+            "raw_reads": 1,
+            "raw_state_accesses": 1,
+            "raw_writes": 0,
+            "residual_state_reads": 0,
+            "residual_state_writes": 0,
+            "selected": false,
+            "slot": "gpr[4]",
+            "static_saving": -1
+          },
+          {
+            "entry_loads": 1,
+            "explicit_flushes": 0,
+            "explicit_reloads": 1,
+            "implicit_exit_flushes": 0,
+            "promoted_state_accesses": 2,
+            "raw_reads": 16,
+            "raw_state_accesses": 16,
+            "raw_writes": 0,
+            "residual_state_reads": 0,
+            "residual_state_writes": 0,
+            "selected": true,
+            "slot": "gpr[6]",
+            "static_saving": 14
+          }
+        ],
+        "implicit_exit_sites": 3,
+        "limitations": [
+          "No CFG frequency, compiler alias analysis, register pressure, spills, instruction cost or speed prediction.",
+          "Static source exit sites include unreachable/default/fallthrough exits; compiler may remove or merge them.",
+          "All-entry initialized locals and existing conservative alias/helper barriers remain."
+        ],
+        "model": "unweighted static CPU-state-access count",
+        "qualified": false,
+        "schema": 1,
+        "selected_slots": [
+          "gpr[3]",
+          "gpr[6]"
+        ],
+        "speed_prediction": false
+      },
+      "private_receipt_sha256": "8a8c24bc77fe7ec7d05138444cb31236a71ebaf1e0080db1507e55c77b9afba0"
+    },
+    "selected_observer": {
+      "ledger": {
+        "activation": false,
+        "all_promoted_slots": [
+          "gpr[3]",
+          "gpr[6]"
+        ],
+        "decisions": [
+          {
+            "entry_loads": 1,
+            "explicit_flushes": 1,
+            "explicit_reloads": 1,
+            "implicit_exit_flushes": 4,
+            "promoted_state_accesses": 7,
+            "raw_reads": 8,
+            "raw_state_accesses": 16,
+            "raw_writes": 8,
+            "residual_state_reads": 0,
+            "residual_state_writes": 0,
+            "selected": true,
+            "slot": "gpr[3]",
+            "static_saving": 9
+          },
+          {
+            "entry_loads": 1,
+            "explicit_flushes": 0,
+            "explicit_reloads": 0,
+            "implicit_exit_flushes": 0,
+            "promoted_state_accesses": 1,
+            "raw_reads": 9,
+            "raw_state_accesses": 9,
+            "raw_writes": 0,
+            "residual_state_reads": 0,
+            "residual_state_writes": 0,
+            "selected": true,
+            "slot": "gpr[6]",
+            "static_saving": 8
+          }
+        ],
+        "implicit_exit_sites": 4,
+        "limitations": [
+          "No CFG frequency, compiler alias analysis, register pressure, spills, instruction cost or speed prediction.",
+          "Static source exit sites include unreachable/default/fallthrough exits; compiler may remove or merge them.",
+          "All-entry initialized locals and existing conservative alias/helper barriers remain."
+        ],
+        "model": "unweighted static CPU-state-access count",
+        "qualified": false,
+        "schema": 1,
+        "selected_slots": [
+          "gpr[3]",
+          "gpr[6]"
+        ],
+        "speed_prediction": false
+      },
+      "private_receipt_sha256": "d154fc42d0c615447d10b84883bbee04c805464d9b95b5615ba708f5b53bf508"
+    }
+  },
+  "private_selector_sha256": "8e34500213473c70d67bef8e82033936270fa7545393d8947337d71fb45dbab0",
+  "schema": 1
+}

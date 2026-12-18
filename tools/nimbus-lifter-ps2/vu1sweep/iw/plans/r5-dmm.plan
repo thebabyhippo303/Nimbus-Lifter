@@ -1,0 +1,32 @@
+include r5-dmstate until 15428
+start 15428
+w 19300
+shot res
+p X
+w 300
+shot map0
+p X
+w 300
+shot map1
+a 00 80 80 80 30
+w 60
+shot mvL
+a 80 00 80 80 30
+w 60
+shot mvU
+a FF 80 80 80 30
+w 60
+shot mvR
+a 80 FF 80 80 30
+w 60
+shot mvD
+p X
+w 120
+shot sel
+p X
+w 300
+shot go1
+w 600
+shot go2
+w 900
+shot go3

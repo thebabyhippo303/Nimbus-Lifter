@@ -1,0 +1,198 @@
+/* sagas_dc.h - direct calls between generated functions (piece cpu_perf, port/ROOTCAUSE_SPEED.md B).
+ *
+ * DolRecomp's generated code returns to the dispatcher at every `bl`: one chassis round trip
+ * (cycle accounting, hardware tick, interrupt and idle checks, HLE probe, table lookup) per guest
+ * call and per return. A tree transformed with perf/xform (mode `direct`, cmake SAGAS_DIRECT_CALLS)
+ * instead calls the target's C function in place:
+ *
+ *     ctx->lr = RET; ctx->pc = TARGET;
+ *     if (SAGAS_DC_TRY(ctx, TARGET, func_TARGET, RET)) goto label_RET;
+ *     return;                                  // the dispatcher continues at ctx->pc, as before
+ *
+ * The callee runs exactly the code the dispatcher would have run (entered through its pc switch);
+ * when it comes back to RET the caller continues without a round trip. Anything else - direct
+ * calls off, the target is HLE'd or has a store-D replacement (the shim clears its byte), the
+ * callee raised an exception, left for another address (task switch, longjmp), or the chain used
+ * more than SAGAS_DC_BUDGET cycles (so the hardware tick, interrupts and events run at least that
+ * often), or the host call depth limit - returns to the dispatcher with ctx->pc / ctx->lr as the
+ * untransformed code leaves them. Guest-visible difference: interrupts and timed events are
+ * checked per budget instead of per block, so play mode diverges in timing from the trace mode;
+ * with direct calls off (the default unless the core enables them) execution is identical.
+ */
+#ifndef SAGAS_DC_H
+#define SAGAS_DC_H
+#ifndef SAGAS_DC_BUDGET
+#define SAGAS_DC_BUDGET 4096          /* guest cycles between dispatcher visits, at most (+ one block) */
+#endif
+#ifndef SAGAS_DC_MAX_DEPTH
+#define SAGAS_DC_MAX_DEPTH 48         /* host frames of nested direct calls */
+#endif
+extern unsigned char sagas_dc_allow[];    /* per word of the lookup range; all 0 = off (sagas_tree_dispatch.c) */
+extern unsigned sagas_dc_depth;
+extern void (*sagas_dc_hook)(CPUState* ctx, u32 target);   /* trace mode call accounting, NULL in play mode */
+#ifdef CG_DC_NO_HOOK   /* tools/cg/callproto.py: play-only builds may drop the trace hook (the standalone
+                          host never sets it; the hy_boot chassis / tools/gate.py do, in trace mode) */
+#define sagas_dc_hook ((void (*)(CPUState*, u32))0)
+#endif
+
+/* core-opt dcx: a `bl` to a hybrid replacement without guest calls (a leaf, which the hybrid
+   dispatcher runs on the host stack anyway) calls it in place instead of returning to the
+   dispatcher twice (once for the call, once for the return). sagas_dc_leaf.c. */
+extern unsigned char sagas_dc_leaf[];
+int sagas_dc_leaf_call(CPUState* ctx, u32 target, u32 ret);
+extern int sagas_cg_inline;
+
+static inline __attribute__((always_inline)) int sagas_dc_try(CPUState* ctx, u32 target, void (*fn)(CPUState*), u32 ret) {
+    if (__builtin_expect(!sagas_dc_allow[(target - DOLRECOMP_LOOKUP_BASE) >> 2], 0))
+        return sagas_dc_leaf[(target - DOLRECOMP_LOOKUP_BASE) >> 2] ? sagas_dc_leaf_call(ctx, target, ret) : 0;
+    if (sagas_dc_depth >= SAGAS_DC_MAX_DEPTH || ctx->downcount <= -(s64)SAGAS_DC_BUDGET) return 0;
+    s64 before = ctx->downcount;
+    ctx->downcount = 0;                /* the callee's loops get their own slice, as from the dispatcher */
+    sagas_dc_depth++;
+    if (sagas_dc_hook) sagas_dc_hook(ctx, target);
+    fn(ctx);
+    sagas_dc_depth--;
+    ctx->downcount += before;
+    return ctx->pc == ret && !ctx->exception && ctx->downcount > -(s64)SAGAS_DC_BUDGET;
+}
+/* core-opt opt4: lfs/lfsu/lfsx/psq scalar loads. A normal single (exponent 1..254) widens to
+   exactly the double that dolrecomp_f32_from_bits builds bit by bit; NaN/Inf/denormals keep it. */
+static inline __attribute__((always_inline)) f64 sagas_f32_from_bits(u32 bits) {
+    if (__builtin_expect(((bits >> 23) & 0xFFu) - 1u < 254u, 1)) { float f; memcpy(&f, &bits, 4); return (f64)f; }
+    return dolrecomp_f32_from_bits(bits);
+}
+#define SAGAS_DC_TRY(ctx, target, fn, ret) sagas_dc_try((ctx), (target), (fn), (ret))
+
+/* ---- code generator (tools/cg): value-based FP fast paths --------------------------------
+   Same arithmetic as cpu.c's *_ool paths with FPSCR status off (sagas_fp_fast, set by the
+   standalone host with ppc_set_fp_status_exact(0)); anything else returns 0 / calls the
+   original out of line, so the registers of the caller stay in host registers on the hot path. */
+extern int sagas_fp_fast;
+static inline __attribute__((always_inline)) u64 cg_bits(f64 v) { u64 b; memcpy(&b, &v, 8); return b; }
+static inline __attribute__((always_inline)) f64 cg_val(u64 b) { f64 v; memcpy(&v, &b, 8); return v; }
+#define CG_FINITE(v) ((cg_bits(v) & 0x7FF0000000000000ull) != 0x7FF0000000000000ull)
+/* single-precision result as cpu.c's single_result_nostatus: with FPSCR[NI] (the game sets it at boot),
+   a result below the smallest normal single becomes a signed zero; (f32) of anything larger is normal */
+static inline __attribute__((always_inline)) f64 cg_single(CPUState* cpu, f64 v) {
+    if ((cpu->fpscr & 0x4u) && (cg_bits(v) & 0x7FFFFFFFFFFFFFFFull) < 0x3810000000000000ull)
+        return cg_val(cg_bits(v) & 0x8000000000000000ull);
+    return (f64)(f32)v;
+}
+static inline __attribute__((always_inline)) int cg_fadds(CPUState* cpu, f64 a, f64 b, f64* out) {
+    if (__builtin_expect(sagas_fp_fast, 1)) {
+        const f64 v = a + b;
+        if (__builtin_expect(CG_FINITE(v), 1)) { *out = cg_single(cpu, v); return 1; }
+    }
+    return 0;
+}
+static inline __attribute__((always_inline)) int cg_fsubs(CPUState* cpu, f64 a, f64 b, f64* out) {
+    if (__builtin_expect(sagas_fp_fast, 1)) {
+        const f64 v = a - b;
+        if (__builtin_expect(CG_FINITE(v), 1)) { *out = cg_single(cpu, v); return 1; }
+    }
+    return 0;
+}
+static inline __attribute__((always_inline)) int cg_fmuls(CPUState* cpu, f64 a, f64 c, f64* out) {
+    if (__builtin_expect(sagas_fp_fast, 1)) {
+        const u64 cb = cg_bits(c);
+        if ((cb & 0x7FF0000000000000ull) != 0 || (cb & 0x000FFFFFFFFFFFFFull) == 0) {
+            const f64 v = a * cg_val((cb & 0xFFFFFFFFF8000000ull) + (cb & 0x0000000008000000ull));
+            if (__builtin_expect(CG_FINITE(v), 1)) { *out = cg_single(cpu, v); return 1; }
+        }
+    }
+    return 0;
+}
+static inline __attribute__((always_inline)) bool cg_fma(CPUState* cpu, f64 a, f64 c, f64 b, bool single,
+                                                        bool subtract, bool negative, f64* output) {
+    if (__builtin_expect(sagas_fp_fast, 1)) {
+        const u64 ab = cg_bits(a), bb = cg_bits(b), cb = cg_bits(c), E = 0x7FF0000000000000ull;
+        if ((ab & E) != E && (bb & E) != E && (cb & E) != E &&
+            (!single || (cb & E) != 0 || (cb & 0x000FFFFFFFFFFFFFull) == 0)) {
+            const f64 addend = subtract ? -b : b;
+            f64 r;
+            if (!single) r = __builtin_fma(a, c, addend);
+            else {
+                r = __builtin_fma(a, cg_val((cb & 0xFFFFFFFFF8000000ull) + (cb & 0x0000000008000000ull)), addend);
+                if (__builtin_expect((cpu->fpscr & 3u) == 0 && (cg_bits(r) & 0x000000001FFFFFFFull) == 0x0000000010000000ull, 0))
+                    return ppc_fma_ool(cpu, a, c, b, single, subtract, negative, output);
+                r = (f64)(f32)r;
+            }
+            *output = negative ? -r : r;
+            return true;
+        }
+    }
+    return ppc_fma_ool(cpu, a, c, b, single, subtract, negative, output);
+}
+
+
+/* tools/cg/loopbudget.py: loops leave for the dispatcher after this many guest cycles */
+#ifndef CG_LOOP_BUDGET
+#define CG_LOOP_BUDGET SAGAS_DC_BUDGET
+#endif
+/* ---- tools/cg/callproto.py: indirect calls through the DC protocol --------------------------
+   blrl/bctrl sites call the target in place, with exactly SAGAS_DC_TRY's checks (allow byte, leaf
+   replacement path, depth, budget, hook, downcount slice, return test). The function is the one the
+   dispatcher runs for that address (dolrecomp_find_original, which sagas_tree_dispatch.c's table is
+   verified against before any allow byte is set), cached per site. 0 = not called (or not
+   returned to RET): the site returns to the dispatcher as before. -DCG_CP_NO_ICALL turns it off. */
+#define CP_SD_WORDS ((DOLRECOMP_LOOKUP_PAGES << DOLRECOMP_LOOKUP_PAGE_SHIFT) >> 2)
+typedef struct { u32 t; void (*f)(CPUState*); } cp_ic_t;
+void (*cp_icall_miss(u32 target, cp_ic_t* ic))(CPUState*);
+static inline __attribute__((always_inline)) int cp_icall_body(CPUState* ctx, u32 target, u32 ret, cp_ic_t* ic) {
+    const u32 w = (target - DOLRECOMP_LOOKUP_BASE) >> 2;
+    if (__builtin_expect(w >= CP_SD_WORDS || (target & 3u), 0)) return 0;
+    if (__builtin_expect(!sagas_dc_allow[w], 0))
+        return sagas_dc_leaf[w] ? sagas_dc_leaf_call(ctx, target, ret) : 0;
+    void (*fn)(CPUState*) = __builtin_expect(ic->t == target, 1) ? ic->f : cp_icall_miss(target, ic);
+    if (__builtin_expect(!fn, 0)) return 0;
+    if (sagas_dc_depth >= SAGAS_DC_MAX_DEPTH || ctx->downcount <= -(s64)SAGAS_DC_BUDGET) return 0;
+    s64 before = ctx->downcount;
+    ctx->downcount = 0;
+    sagas_dc_depth++;
+#ifndef CG_DC_NO_HOOK
+    if (sagas_dc_hook) sagas_dc_hook(ctx, target);
+#endif
+    fn(ctx);
+    sagas_dc_depth--;
+    ctx->downcount += before;
+    return ctx->pc == ret && !ctx->exception && ctx->downcount > -(s64)SAGAS_DC_BUDGET;
+}
+/* out of line (callproto_rt.c, in the tree's sagas_dc_leaf.c): a site is then a few stores, a call
+   and its RET entry loads */
+int cp_icall_do(CPUState* ctx, u32 target, u32 ret, cp_ic_t* ic);
+static inline __attribute__((always_inline)) int cp_icall(CPUState* ctx, u32 target, u32 ret, cp_ic_t* ic) {
+#ifdef CG_CP_NO_ICALL
+    (void)ctx; (void)target; (void)ret; (void)ic; return 0;
+#else
+    return cp_icall_do(ctx, target, ret, ic);
+#endif
+}
+/* `bl` to a hybrid replacement (callproto.py --repl hint: the core's replacement addresses): the
+   allow byte is 0 there, so test it expecting 0 and run sagas_dc_leaf.c's sagas_dc_leaf_call inline
+   (same checks, same order; the pass verifies the tree's sagas_dc_leaf.c has exactly that body).
+   The hint only picks the layout: any byte values take the same paths as SAGAS_DC_TRY.
+   -DCG_CP_NO_LEAF_INLINE calls sagas_dc_leaf_call instead. */
+int sagas_hybrid_dc_call(CPUState* ctx, u32 pc);
+static inline __attribute__((always_inline)) int cp_dc_try_r(CPUState* ctx, u32 target, void (*fn)(CPUState*), u32 ret) {
+    const u32 w = (target - DOLRECOMP_LOOKUP_BASE) >> 2;
+    if (__builtin_expect(!sagas_dc_allow[w], 1)) {
+        if (__builtin_expect(!sagas_dc_leaf[w], 0)) return 0;
+#ifdef CG_CP_NO_LEAF_INLINE
+        return sagas_dc_leaf_call(ctx, target, ret);
+#else
+        if (sagas_dc_depth >= SAGAS_DC_MAX_DEPTH || ctx->downcount <= -(s64)SAGAS_DC_BUDGET) return 0;
+        s64 before = ctx->downcount;
+        ctx->downcount = 0;
+        sagas_dc_depth++;
+        int ran = sagas_hybrid_dc_call(ctx, target);
+        sagas_dc_depth--;
+        ctx->downcount += before;
+        if (!ran) { ctx->pc = target; return 0; }
+        return ctx->pc == ret && !ctx->exception && ctx->downcount > -(s64)SAGAS_DC_BUDGET;
+#endif
+    }
+    return sagas_dc_try(ctx, target, fn, ret);
+}
+#define CP_DC_TRY_R(ctx, target, fn, ret) cp_dc_try_r((ctx), (target), (fn), (ret))
+
+#endif
