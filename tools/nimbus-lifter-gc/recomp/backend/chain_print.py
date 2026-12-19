@@ -361,17 +361,21 @@ def emit(function):
     return '\n'.join(out) + '\n'
 
 
-def check_entries(image, regions):
+def check_entries(image, regions, known_stops=()):
     """Decide execution from guest edges, not from a section's tiling.
 
     Text includes padding, pointer tables and strings. A tentative discovery
     range after a return or a data pointer alone is not an execution edge.
     A reachable unknown, including a zero word or a branch into another tile,
     must fail. Unreachable embedded data stays identified in the manifest.
+    A known stop (ADDR:WORD from the game's profile) is an exact word the console itself stops on: the walk
+    ends there, the word must be the one named, and every listed stop must be reached.
     """
     import struct
     from ..frontend.decode import decode
     sections = image.text
+    stops = {int(a, 16): int(w, 16) for a, w in (s.split(':') for s in known_stops)}
+    reached = set()
     seen = set()
     pending = [image.entry]
     pending.extend(r.start for r in regions if r.kind == 'map' and r.name and r.name != r.symbol)
@@ -382,7 +386,13 @@ def check_entries(image, regions):
             if section is None:
                 break
             seen.add(pc)
-            ins = decode(struct.unpack_from('>I',section.data,pc-section.address)[0],pc)
+            word = struct.unpack_from('>I',section.data,pc-section.address)[0]
+            if pc in stops:
+                if word != stops[pc]:
+                    raise ValueError(f'known stop at {pc:08X} holds {word:08X}, not {stops[pc]:08X}')
+                reached.add(pc)
+                break
+            ins = decode(word,pc)
             if ins.name == 'unknown':
                 raise ValueError(f'unknown PowerPC opcode at {pc:08X} ({ins.word:08X})')
             if ins.name in ('b','bc'):
@@ -391,6 +401,8 @@ def check_entries(image, regions):
                     (ins.name in ('bc','bclr','bcctr') and (ins.d & 20) == 20))):
                 break
             pc += 4
+    if set(stops) - reached:
+        raise ValueError('known stops never reached: ' + ' '.join(f'{a:08X}' for a in sorted(set(stops) - reached)))
     return len(seen)
 
 
@@ -453,7 +465,7 @@ def write_tree(args, image, regions, image_identity, discovery):
     budget = args.budget or 256
     meta = dict(schema=1, version=VERSION, image=image_identity, entry=image.entry,
                 cpu_namespace='nimbus-r2', function_count=len(regions), budget=budget)
-    meta['reachable_words'] = check_entries(image, regions)
+    meta['reachable_words'] = check_entries(image, regions, getattr(args, 'known_stops', ()))
     params = (image, out, runtime_table('nimbus-r2'), budget)
     if args.jobs > 1 and len(regions) > 16:
         with ProcessPoolExecutor(max_workers=args.jobs, mp_context=multiprocessing.get_context('fork'),

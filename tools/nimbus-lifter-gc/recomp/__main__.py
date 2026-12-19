@@ -84,7 +84,7 @@ def emit(args):
         return chain_print.write_tree(args, image, functions, image_identity, discovery)
     if getattr(args,'neutral',False):
         from .backend.chain_print import check_entries
-        check_entries(image,functions)
+        check_entries(image,functions,getattr(args,'known_stops',()))
     from .selection import candidate_functions
     candidate_selection=candidate_functions(getattr(args,'candidate_functions',None),
                                             (function.symbol for function in functions))
@@ -332,6 +332,17 @@ def scan(args):
     if out.exists():raise ValueError('discovery output already exists')
     out.mkdir(parents=True)
     (out/'functions.map').write_text(''.join(f'{r.start:08X} {r.end-r.start:08X} {r.symbol}\n' for r in found.ranges))
+    if args.symbols_out:
+        # The same ranges as a decomp-toolkit symbols.txt, for the naming and Direct GX tools that read that format
+        # (gamecube-kit/bin/sig_name.py, chain/dgx/dgx_game.py). dtk's names for a DOL's text sections are .init (T0)
+        # and .text (T1); a DOL with any other text section is refused rather than given a made-up name.
+        # Taught by GVHE4F (Bionicle Heroes, 2026-12-18): dtk 1.9.1 could not split its main.dol.
+        names={0:'.init',1:'.text'};lines=[]
+        for r in found.ranges:
+            sec=next(s for s in image.text if s.address<=r.start<s.end)
+            if sec.index not in names:raise ValueError(f'text section T{sec.index} at {sec.address:08X} has no dtk name here')
+            lines.append(f'{r.symbol} = {names[sec.index]}:0x{r.start:08X}; // type:function size:0x{r.end-r.start:X}\n')
+        Path(args.symbols_out).write_text(''.join(lines))
     report=found.report(truth);report['image_sha256']=digest(Path(source).read_bytes())
     if truth_source:
         report['truth_source']=truth_source
@@ -366,6 +377,8 @@ def main(argv=None):
     source.add_argument("--ranges");source.add_argument("--map")
     command.add_argument("--out",required=True);command.add_argument("--funcs")
     command.add_argument("--budget",type=int)
+    command.add_argument("--known-stop",action="append",default=[],dest="known_stops",
+                         help="ADDR:WORD, an exact guest word the console itself stops on (checked, emitted as a trap)")
     command.add_argument("--batches",help="explicit batch partition JSON")
     command.add_argument('--batch',type=int,default=96,help='functions per unity batch without an explicit partition')
     command.add_argument('--replacements',help='unified replacement registry, including external source hashes')
@@ -381,6 +394,7 @@ def main(argv=None):
     command=sub.add_parser('discover')
     command.add_argument('--game');command.add_argument('--dol');command.add_argument('--truth')
     command.add_argument('--threshold',type=int,default=40);command.add_argument('--out',required=True)
+    command.add_argument('--symbols-out',help='also write the ranges as a dtk symbols.txt (functions only)')
     args=parser.parse_args(argv)
     if args.command=='emit':
         if args.jobs < 1:parser.error("jobs must be positive")

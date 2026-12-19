@@ -34,6 +34,23 @@ ap.add_argument('--dol', required=True); ap.add_argument('--symbols', required=T
 # the reference: Sagas (GZEE70) main.dol and its symbol map, wherever this machine keeps them
 ap.add_argument('--ref-dol', default=SAGAS_DOL); ap.add_argument('--ref-symbols', default=SAGAS_SYMS)
 ap.add_argument('--ref-gxbegin', help='GXBegin address in --ref-dol when the reference has no symbol map (hex)')
+# Opt-in, for a game whose SDK build is not the reference's (Darkened Skye: Dolphin OS revision 49, Dec 17 2001). Without these
+# two options the tool behaves exactly as before.
+ap.add_argument('--ref-drop', action='append', default=[], metavar='OFF:W,W,..',
+                help='with --ref-gxbegin: the reference GXBegin has these words at byte offset OFF (hex, relative to the reference\'s\n'
+                     'GXBegin) that the game\'s lacks, and nothing else differs. Each word is checked against the reference (small-data\n'
+                     'offsets and call targets masked), the words are removed from the reference, its intra-function conditional\n'
+                     'branches are re-based over the gap, and the rest must equal the game\'s GXBegin (same masks). Repeatable.')
+ap.add_argument('--layout-check', action='append', default=[], metavar='NAME[=ADDR][:WORDS]',
+                help='with --ref-gxbegin and --ref-symbols: prove a function of __GXData\'s layout against the reference function NAME:\n'
+                     'the game\'s function is NAME in its map, or the one at ADDR; WORDS compares only that many leading words (else\n'
+                     'the sizes must be equal). Calls (bl) must go to the game function of the same name as the reference\'s callee\n'
+                     'when both have it. Recorded in layout_checked. Repeatable.')
+ap.add_argument('--layout-read', action='append', default=[], metavar='NAME=ADDR:REG=OFF[,REG=OFF..]',
+                help='with --ref-gxbegin: prove from the game\'s own code that command-processor register REG (hex) is written from\n'
+                     '__GXData+OFF (decimal): in the straight-line code at ADDR (up to its first branch) a byte REG is stored to the\n'
+                     'FIFO (stb rX,-32768(rF)), then `lwz rD,OFF(rB)` with rB loaded from the descriptor\'s __GXData slot, then\n'
+                     '`stw rD,-32768(rF)`. For a setter whose code differs from the reference\'s. Recorded in layout_checked.')
 a = ap.parse_args()
 
 def load(p):
@@ -54,8 +71,14 @@ def syms(p):
         r'^(\S+) = \.(?:init|text):0x([0-9A-Fa-f]+); // type:function size:0x([0-9A-Fa-f]+)', open(p).read(), re.M)}
 GW, SW = load(a.dol), load(a.ref_dol)
 GS = syms(a.symbols)
-SS = {} if a.ref_gxbegin else syms(a.ref_symbols)
+SS = {} if (a.ref_gxbegin and not a.layout_check) else syms(a.ref_symbols)
+if (a.ref_drop or a.layout_check or a.layout_read) and not a.ref_gxbegin:
+    sys.exit('--ref-drop, --layout-check and --layout-read need --ref-gxbegin')
 SDA_LS = {32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 48, 49, 50, 51, 52, 53, 54, 55}
+def sx16(v):
+    return v - 0x10000 if v & 0x8000 else v
+def sx26(v):
+    return v - 0x4000000 if v & 0x2000000 else v
 def mask(w, sda):
     op = w >> 26
     if op == 18:
@@ -75,15 +98,56 @@ def same(name, sda=False):
         sys.exit(f'{name}: differs from Sagas at +{", +".join("%X" % o for o in bad[:8])}')
     return ga, g
 
-out = {'symbols': os.path.abspath(a.symbols)}
+out = {'symbols': os.path.basename(a.symbols)}   # the file name only: dgx.json is committed to public port repos
 if a.ref_gxbegin:   # an older SDK build: GXBegin against a proven game of that build, found by pattern
     if 'GXBegin' not in GS:
         sys.exit('GXBegin: not named in the game: name it first (sig_name.py)')
     ga, gs = GS['GXBegin']
-    g, s = GW(ga, gs), SW(int(a.ref_gxbegin, 16), gs)
+    drops = []   # (reference byte offset, expected reference words)
+    for spec in a.ref_drop:
+        try:
+            o, ws = spec.split(':'); drops.append((int(o, 16), [int(x, 16) for x in ws.split(',')]))
+        except ValueError:
+            sys.exit(f'--ref-drop {spec!r}: expected OFF:W,W,.. in hex')
+    drops.sort()
+    dropped = sum(4 * len(ws) for _, ws in drops)
+    g, s = GW(ga, gs), SW(int(a.ref_gxbegin, 16), gs + dropped)
+    if drops:
+        gone = set()   # reference word indexes removed
+        for o, ws in drops:
+            for k, w in enumerate(ws):
+                i = o // 4 + k
+                if o % 4 or i >= len(s) or i in gone:
+                    sys.exit(f'--ref-drop {o:X}: not a free word of the reference GXBegin')
+                if mask(s[i], True) != mask(w, True):
+                    sys.exit(f'--ref-drop: the reference has {s[i]:08X} at +{i * 4:X}, expected {w:08X} (masked)')
+                gone.add(i)
+        newpos = {}   # reference word index -> index once the dropped words are gone
+        n = 0
+        for i in range(len(s)):
+            if i not in gone:
+                newpos[i] = n; n += 1
+        for i in sorted(gone):   # a branch to the first dropped word of a gap lands, in the game, on the word after the gap
+            if i - 1 not in gone:
+                j = i
+                while j in gone: j += 1
+                if j in newpos: newpos[i] = newpos[j]
+        out_s = []
+        for i, x in enumerate(s):
+            if i in gone:
+                continue
+            if x >> 26 == 16 and not x & 3:   # conditional branch inside the function: re-base its displacement over the gap
+                t = i + sx16(x & 0xFFFC) // 4
+                if t not in newpos or (t in gone and t - 1 in gone):
+                    sys.exit(f'reference GXBegin +{i * 4:X}: a branch into the middle of the dropped words or out of the function')
+                x = (x & 0xFFFF0003) | (((newpos[t] - newpos[i]) * 4) & 0xFFFC)
+            out_s.append(x)
+        s = out_s
     bad = [i * 4 for i, (x, y) in enumerate(zip(g, s)) if mask(x, True) != mask(y, True)]
     if bad:
         sys.exit(f'GXBegin: differs from the reference at +{", +".join("%X" % o for o in bad[:8])}')
+    if drops:
+        out['gxbegin_ref_delta'] = [{'reference_offset': '%X' % o, 'reference_words': ['%08X' % w for w in ws]} for o, ws in drops]
     out['GXBegin'] = '%08X' % ga
     sth = [i * 4 for i, x in enumerate(g) if x & 0xFC1FFFFF == 0xB0038000]   # sth rN, -32768(r3): the FIFO header
     if len(sth) != 1:
@@ -118,7 +182,73 @@ else:
         if (v & 0x001FFFFF) != (w & 0x001FFFFF):
             sys.exit(f'GXBegin+{chk:X}: another __GXData slot than +28')
 checked = []
-for n in ('__GXSetVCD', '__GXSetVAT', '__GXXfVtxSpecs', '__GXSetDirtyState'):
+RS = {}   # reference address -> name, for the --layout-check call targets
+for k, v in SS.items():
+    RS[v[0]] = k
+def layout_check(spec):
+    head, _, w = spec.partition(':')
+    nm, _, ad = head.partition('=')
+    addr = int(ad, 16) if ad else None
+    words = int(w) if w else None
+    if nm not in SS:
+        sys.exit(f'--layout-check {nm}: not named in the reference map')
+    sa, ss = SS[nm]
+    if addr is None:
+        if nm not in GS:
+            sys.exit(f'--layout-check {nm}: not named in the game: name it, or give NAME=ADDR')
+        addr, gsz = GS[nm]
+        if words is None and gsz != ss:
+            sys.exit(f'--layout-check {nm}: size {gsz:#x}, reference {ss:#x}')
+    n = words if words else ss // 4
+    g, s = GW(addr, 4 * n), SW(sa, 4 * n)
+    bad = []
+    for i, (x, y) in enumerate(zip(g, s)):
+        if x >> 26 == 18 and y >> 26 == 18 and x & 1 and y & 1 and not (x & 2 or y & 2):   # bl: same named callee
+            gt = (addr + i * 4 + sx26(x & 0x3FFFFFC)) & 0xFFFFFFFF; st = (sa + i * 4 + sx26(y & 0x3FFFFFC)) & 0xFFFFFFFF
+            rn = RS.get(st)
+            if rn in GS and gt != GS[rn][0]:
+                bad.append(i * 4)
+            continue
+        if mask(x, True) != mask(y, True):
+            bad.append(i * 4)
+    if bad:
+        sys.exit(f'--layout-check {nm}: differs from the reference at +{", +".join("%X" % o for o in bad[:8])}')
+    checked.append(nm + ('@%08X' % addr if ad else '') + ('[%d words]' % n if words else ''))
+def layout_read(spec):
+    head, _, regs = spec.partition(':')
+    nm, _, ad = head.partition('=')
+    if not ad or not regs:
+        sys.exit(f'--layout-read {spec!r}: expected NAME=ADDR:REG=OFF[,..]')
+    addr = int(ad, 16); want = [(int(r.split('=')[0], 16), int(r.split('=')[1])) for r in regs.split(',')]
+    gd = tuple(out['gxdata'])
+    val = {}; gdreg = set(); pend = None; cand = None; done = set()
+    for x in GW(addr, 4 * 64):
+        op, rd, ra, d = x >> 26, (x >> 21) & 31, (x >> 16) & 31, x & 0xFFFF
+        if op in (16, 18) or x == 0x4E800020:   # straight-line code only: stop at the first branch, call or return
+            break
+        if op == 14 and ra == 0:                 # li rD,IMM
+            val[rd] = d; gdreg.discard(rd)
+        elif op == 32 and (ra, sx16(d)) == gd:   # lwz rD,__GXData slot: rD points at __GXData
+            gdreg.add(rd); val.pop(rd, None)
+        elif op == 38 and sx16(d) == -32768:     # stb rS,-32768(rF): a byte to the FIFO
+            pend = val.get(rd)
+        elif op == 32 and ra in gdreg and pend is not None:   # lwz rD,OFF(__GXData) right after that byte
+            cand = (pend, sx16(d), rd); pend = None; val.pop(rd, None); gdreg.discard(rd)
+        elif op == 36 and sx16(d) == -32768:     # stw rS,-32768(rF): a word to the FIFO
+            if cand and rd == cand[2]:
+                done.add((cand[0], cand[1]))
+            cand = None
+        elif op in (15, 24, 25, 28, 21, 31, 32, 34, 40, 14):   # anything else that writes rD
+            val.pop(rd, None); gdreg.discard(rd)
+    for r, o in want:
+        if (r, o) not in done:
+            sys.exit(f'--layout-read {nm}: no `CP {r:#x} <- __GXData+{o}` (stb, lwz, stw) in the code at {addr:08X}')
+    checked.append('%s@%08X: %s' % (nm, addr, ', '.join('CP %#x <- __GXData+%d' % (r, o) for r, o in want)))
+for spec in a.layout_check:
+    layout_check(spec)
+for spec in a.layout_read:
+    layout_read(spec)
+for n in (() if a.ref_gxbegin else ('__GXSetVCD', '__GXSetVAT', '__GXXfVtxSpecs', '__GXSetDirtyState')):
     if n in GS and n in SS:   # (with --ref-gxbegin the reference has no map: not checked)
         same(n, sda=True); checked.append(n)
 out['layout_checked'] = checked

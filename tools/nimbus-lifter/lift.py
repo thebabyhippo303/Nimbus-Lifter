@@ -184,6 +184,12 @@ def powerpc(p, tool, dst, args):
     else:
         cmd += ['--dol',p.input]
     bind_resources(p, cmd, {"map":"--map","ranges":"--ranges","signatures":"--signatures"})
+    # Exact guest words where the console itself stops (a reachable zero word the linker left for a stripped
+    # callee): "ADDR:WORD" in hex. The lift checks each word and emits a trap there; everything else stays strict.
+    for s in array(o.pop('known_stops',[]),'known_stops'):
+        if not isinstance(s,str) or not re.fullmatch(r'[0-9A-Fa-f]{8}:[0-9A-Fa-f]{8}',s):
+            raise ValueError('each known stop is "ADDR:WORD" in hex')
+        cmd.extend(['--known-stop',s])
     if 'threshold' in o:
         cmd.extend(['--discovery-threshold',number(o.pop('threshold'),1,100)])
     if 'budget' in o:
