@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import shlex
 import shutil
@@ -132,6 +133,30 @@ def prepare_sources(target, module_id, folder, runtime, output, *, processor=Non
     return plan
 
 
+def _host_fma_flags(compiler):
+    """Enable hardware FMA3 on native x86-64 hosts that advertise it.
+
+    With -ffp-contract=off still active, -mfma never fuses ordinary a*b+c
+    expressions; it only lowers explicit __builtin_fma calls to vfmadd*sd
+    instead of libm fma@plt calls. Portable build.json/Makefile stay baseline.
+    """
+    if platform.machine().lower() not in ('x86_64', 'amd64'):
+        return []
+    try:
+        target = subprocess.check_output([compiler, '-dumpmachine'], text=True).strip()
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if not target.startswith('x86_64'):
+        return []
+    try:
+        for line in Path('/proc/cpuinfo').read_text(errors='replace').splitlines():
+            if line.startswith('flags') and ':' in line:
+                return ['-mfma'] if 'fma' in line.split(':', 1)[1].split() else []
+    except OSError:
+        return []
+    return []
+
+
 def compile_module(plan, module_id, folder, destination, jobs, cc, opt, images=(), direct_calls=False):
     """Compile the portable output exactly as a downstream build would consume it.
 
@@ -148,7 +173,8 @@ def compile_module(plan, module_id, folder, destination, jobs, cc, opt, images=(
     if images and objcopy is None:
         raise ValueError("missing objcopy (needed to link images into one module)")
     sources = plan['units']
-    flags = [*plan['flags'], '-'+opt]
+    arch_flags = _host_fma_flags(compiler)
+    flags = [*plan['flags'], *arch_flags, '-'+opt]
     destination.mkdir(parents=True, exist_ok=False)
     binary = destination / (module_id + ".so")
     with tempfile.TemporaryDirectory(dir=destination, prefix=".obj-") as tmp:
@@ -171,7 +197,7 @@ def compile_module(plan, module_id, folder, destination, jobs, cc, opt, images=(
         objects = compile_all(sources, folder, flags, Path(tmp) / "main")
         exports = list(plan['exports'])
         for prefix, image_plan, image_folder in images:
-            parts = compile_all(image_plan['units'], image_folder, [*image_plan['flags'], '-'+opt], Path(tmp) / prefix)
+            parts = compile_all(image_plan['units'], image_folder, [*image_plan['flags'], *arch_flags, '-'+opt], Path(tmp) / prefix)
             joined = Path(tmp) / f"{prefix}image.o"
             subprocess.run([compiler, "-r", "-nostdlib", "-o", str(joined), *map(str, parts)], check=True)
             listing = subprocess.check_output(["nm", "--defined-only", "--extern-only", str(joined)], text=True)

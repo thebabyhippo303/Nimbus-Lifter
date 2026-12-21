@@ -715,7 +715,7 @@ void nimbus_ppc_frsp(NimbusCPU* cpu, u8 d, u8 b) {
    infinities. -b is fed in for the subtract forms; the negate forms negate a non-NaN result. */
 bool nimbus_ppc_fma_slow(NimbusCPU* cpu, f64 a, f64 c, f64 b, bool single, bool subtract, bool negative, f64* out) {
     const f64 addend = subtract ? -b : b;
-    f64 r = single ? (f64)(f32)fused_single(cpu, a, c, addend) : fma(a, c, addend);
+    f64 r = single ? (f64)(f32)fused_single(cpu, a, c, addend) : __builtin_fma(a, c, addend);
     if (is_nan(r)) {
         cpu->fpscr &= ~FPSCR_EST_STATUS;
         u32 raised = (is_snan(a) || is_snan(b) || is_snan(c)) ? FPSCR(VXSNAN) : 0u;

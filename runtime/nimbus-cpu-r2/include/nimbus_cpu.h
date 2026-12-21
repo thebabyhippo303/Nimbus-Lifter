@@ -23,6 +23,11 @@
 #define NIMBUS_LIKELY(x) __builtin_expect(!!(x), 1)
 #define NIMBUS_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define NIMBUS_INLINE inline __attribute__((always_inline))
+#if defined(__clang__) && (defined(__x86_64__) || defined(__aarch64__))
+#define NIMBUS_COLD_HELPER __attribute__((noinline, cold, unused, preserve_all))
+#else
+#define NIMBUS_COLD_HELPER __attribute__((noinline, cold, unused))
+#endif
 
 /* host value <-> big-endian guest value */
 #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
@@ -680,7 +685,7 @@ static NIMBUS_INLINE f64 nimbus_ppc_f64_value_(u64 b) {
 }
 #define NIMBUS_PPC_F64_FINITE_(v) ((nimbus_ppc_f64_bits_(v) & NIMBUS_F64_EXP) != NIMBUS_F64_EXP)
 static NIMBUS_INLINE bool nimbus_f64_denormal_bits(u64 b) {
-    return (b & NIMBUS_F64_EXP) == 0 && (b & NIMBUS_F64_FRAC) != 0;
+    return ((b & 0x7FFFFFFFFFFFFFFFull) - 1ull) < NIMBUS_F64_FRAC;
 }
 
 /* FPRF result class, built from its five bits C (0x10), FL (0x08), FG (0x04), FE (0x02), FU (0x01):
@@ -779,31 +784,37 @@ static inline f64 nimbus_f64_default_nan(void) { return nimbus_ppc_f64_value_(NI
 /* The multiplier operand of fmuls, fmadds and the ps_mul/ps_madd forms: a normal value keeps 25 significant bits (rounded half
    up on the magnitude). A denormal keeps its bits down to the same cut moved down by its leading zeros; one with
    nothing left below the cut is used unchanged. */
-static inline f64 nimbus_gekko_multiplier(f64 value) {
-    const u64 b = nimbus_ppc_f64_bits_(value);
-    if (!nimbus_f64_denormal_bits(b)) return nimbus_multiplier25(b);
+static NIMBUS_COLD_HELPER f64 nimbus_gekko_multiplier_denormal_(u64 b, f64 value) {
     const int leading_zeros = __builtin_clzll(b & NIMBUS_F64_FRAC) - 11; /* inside the 52-bit fraction */
     const int dropped = 28 - leading_zeros;
     if (dropped <= 0) return value;
     const u64 half = 1ull << (dropped - 1);
     return nimbus_ppc_f64_value_((b + half) & ~((half << 1) - 1u));
 }
+static inline f64 nimbus_gekko_multiplier(f64 value) {
+    const u64 b = nimbus_ppc_f64_bits_(value);
+    if (NIMBUS_LIKELY(!nimbus_f64_denormal_bits(b))) return nimbus_multiplier25(b);
+    return nimbus_gekko_multiplier_denormal_(b, value);
+}
 
 /* Fused multiply-add for a single-precision result: a * multiplier(c) + addend in double. When the double result
    lies exactly halfway between two singles under round-to-nearest (FPSCR[RN] = 0), the later double->single
    rounding would round twice; the result then moves one ulp toward the exact sum, whose error is recovered with an
    error-free transformation. */
-static inline f64 nimbus_fused_single(u32 fpscr, f64 a, f64 c, f64 addend) {
-    const f64 m = nimbus_gekko_multiplier(c);
-    const f64 r = __builtin_fma(a, m, addend);
-    const u64 rb = nimbus_ppc_f64_bits_(r);
-    const bool single_tie = (rb & 0x1FFFFFFFull) == 0x10000000ull;
-    if ((fpscr & NIMBUS_FPSCR_RN) != 0 || !single_tie) return r;
+static NIMBUS_COLD_HELPER f64 nimbus_fused_single_tie_(f64 a, f64 m, f64 addend, f64 r, u64 rb) {
     const f64 gap = addend - r;
     const f64 error = __builtin_fma(a, m, gap) + (addend - (r + gap));
     if (error == 0.0) return r;
     const bool away_from_zero = (error > 0.0) == (r > 0.0);
     return nimbus_ppc_f64_value_(away_from_zero ? rb + 1u : rb - 1u);
+}
+static inline f64 nimbus_fused_single(u32 fpscr, f64 a, f64 c, f64 addend) {
+    const f64 m = nimbus_gekko_multiplier(c);
+    const f64 r = __builtin_fma(a, m, addend);
+    const u64 rb = nimbus_ppc_f64_bits_(r);
+    const bool single_tie = (rb & 0x1FFFFFFFull) == 0x10000000ull;
+    if (NIMBUS_LIKELY(!single_tie || (fpscr & NIMBUS_FPSCR_RN) != 0)) return r;
+    return nimbus_fused_single_tie_(a, m, addend, r, rb);
 }
 
 /* One lane of a paired-single result: the first NaN operand in operand order propagates, quietened; a NaN the
@@ -945,13 +956,8 @@ static NIMBUS_INLINE u32 nimbus_psq_size(u32 type) { return type == 0 ? 4u : 1u 
 
 /* A single's bits widened to the double the FPR holds, by moving fields (a denormal single stays exact; a signalling
    NaN keeps its payload). */
-static inline f64 nimbus_psq_f32(u32 bits) {
+static NIMBUS_COLD_HELPER f64 nimbus_psq_f32_slow_(u32 bits) {
     const u32 exp = (bits >> 23) & 0xFFu, frac = bits & 0x007FFFFFu;
-    if (NIMBUS_LIKELY(exp - 1u < 254u)) {
-        f32 f;
-        memcpy(&f, &bits, sizeof f);
-        return (f64)f;
-    }
     const u64 sign = (u64)(bits >> 31) << 63;
     if (exp == 0 && frac != 0) {
         /* normalise: lead = position of the top set bit (0..22); the value is 1.x * 2^(lead - 149) */
@@ -962,6 +968,14 @@ static inline f64 nimbus_psq_f32(u32 bits) {
     /* zero keeps exponent 0; infinity and NaN take the all-ones exponent; the fraction moves up 29 bits */
     const u64 exp64 = exp ? NIMBUS_F64_EXP : 0;
     return nimbus_ppc_f64_value_(sign | exp64 | ((u64)frac << 29));
+}
+static inline f64 nimbus_psq_f32(u32 bits) {
+    if (NIMBUS_LIKELY(((bits & 0x7F800000u) - 0x00800000u) < 0x7F000000u || (bits & 0x007FFFFFu) == 0u)) {
+        f32 f;
+        memcpy(&f, &bits, sizeof f);
+        return (f64)f;
+    }
+    return nimbus_psq_f32_slow_(bits);
 }
 /* The bits a single-precision quantized store writes: the value rounded to single, with a single denormal written
    as +0. */
