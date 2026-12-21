@@ -40,7 +40,10 @@ behaves exactly as before. Every field is proved from the game's own code or the
                                                     most 40 functions); with --symbols naming GXSetGPMetric, the named
                                                     rule above instead
   gx_scope_skip                                     GX library functions called after `bl GXBegin` by another GX library
-                                                    function and storing to the FIFO (GXDrawCube -> GXDrawCubeFace)
+                                                    function and storing to the FIFO (GXDrawCube -> GXDrawCubeFace), and
+                                                    GX library vertex loops that call GXBegin and store to the FIFO only
+                                                    after it (GXDrawSphere): such a loop can yield inside its draw, and a
+                                                    scope's entry on the resume would close the draw
 Taught by Godzilla: Destroy All Monsters Melee (GZDE70), the first disc RECOMPULATOR lifted with no reference: its
 first core had no Direct GX at all and Kami-No-Shinden refused it. Checked against the proven descriptors of Beyblade
 VForce, Harvest Moon: A Wonderful Life and Super Mario Sunshine (same GXBegin, header store, count register and
@@ -210,17 +213,26 @@ def no_reference():
         sys.exit('gx_lib %08X..%08X does not hold GXBegin and its header store' % (lo, hi))
     out['gx_lib'] = ['%08X' % lo, '%08X' % hi]
     starts = {f.start: f for f in funcs}
+    fifo = lambda y: sx16(y & 0xFFFF) == -32768 and y >> 26 in (36, 38, 44, 52)   # stw / stb / sth / stfs to the FIFO
     skip = set()
     for f in funcs:
         if not lo <= f.start < hi:
             continue
-        w = fw(f); opened = False
+        w = fw(f); opened = False; before = after = 0
         for i, x in enumerate(w):
             if x >> 26 == 18 and x & 3 == 1:   # bl
                 t = (f.start + 4 * i + sx26(x & 0x3FFFFFC)) & 0xFFFFFFFF
                 if t == gb.start: opened = True
-                elif opened and lo <= t < hi and t in starts and any(sx16(y & 0xFFFF) == -32768 and y >> 26 in (36, 38, 44, 52) for y in fw(starts[t])):
-                    skip.add(t)
+                elif opened and lo <= t < hi and t in starts and any(fifo(y) for y in fw(starts[t])):
+                    skip.add(t)   # called inside an open draw to write its vertices (GXDrawCube -> GXDrawCubeFace)
+            if fifo(x):
+                if opened: after += 1
+                else: before += 1
+        # a vertex loop: calls GXBegin and stores to the FIFO only after it (GXDrawSphere, GXDrawTorus). Its loop can
+        # yield on the cycle budget inside the draw; a scope's entry on the resume would close the open draw (Godzilla
+        # GZDE70: GXDrawSphere 801A4D9C, "incomplete Direct GX draw at a command boundary")
+        if opened and not before and after:
+            skip.add(f.start)
     if skip:
         out['gx_scope_skip'] = ['%08X' % t for t in sorted(skip)]
     js = json.dumps(out, indent=1) + '\n'

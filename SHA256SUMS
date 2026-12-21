@@ -294,7 +294,7 @@ df8bc90fa5880798c8ca4f312fc3791ba9caad44c9b086dd52310c31cb4e0b6a  tools/nimbus-l
 0726b3cdb730695f3e47222ed5f81ebdd93d7d60841c40e7df0c8d74a4daeeca  tools/nimbus-lifter-gc/chain/cg/summary.py
 b8dbb9405c03bae824a0477f573c2151e561b8ef94134ad163dd0cdb3c776ab8  tools/nimbus-lifter-gc/chain/cut_scene.sh
 f88de996f7bf2c322c2db59ae0ac4b6ff525ae9942146a0b5b1200411cd8eb73  tools/nimbus-lifter-gc/chain/det_id.py
-925a7a006019d0b2a00e1ceb0b6c1d3f896556961070ca7a2fc0ea09958463a4  tools/nimbus-lifter-gc/chain/dgx/dgx_game.py
+3da59b084e9a5270e420ceacd9c8f1b379f44527dc3d874311ae8d3f69b934ed  tools/nimbus-lifter-gc/chain/dgx/dgx_game.py
 a12264c4531d18953e8b34f3d733699c8a3e3d4106a477c3e7394f5b6a5a04f5  tools/nimbus-lifter-gc/chain/dgx/mk_c18d.py
 80e8d2f21c610a6a6709ce8cf9a0f89bbbfc31950f7f3b21858ce322fc37ad44  tools/nimbus-lifter-gc/chain/dgx/mk_c18e.py
 30177f30edfe71bd5d1e67ece9a06e6d8e745a87404d22d375e8a47c7751200b  tools/nimbus-lifter-gc/chain/dgx/mk_c18h.py
