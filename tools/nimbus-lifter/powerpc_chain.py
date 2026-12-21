@@ -79,11 +79,20 @@ def translate(p, tool, dst, args, cmd):
     points = load_points(p)
     mmio = p.pop_file('mmio_profile') if 'mmio_profile' in p.options else None
     gx = p.pop_file('gx_profile') if 'gx_profile' in p.options else None
+    ps_fast = p.flag('ps_fast', True)
     p.checked()
+    # progress on stderr for a front end: "progress pass I/TOTAL NAME" as each pass starts
+    # (the emitter, stages a-d, the graphics passes, mk_c18h/i, stage_ee, psfast)
+    total = 8 + (1 if mmio else 0) + (2 if gx else 0) + (1 if ps_fast else 0)
+    started = [0]
+    def progress(name):
+        started[0] += 1
+        print(f'progress pass {started[0]}/{total} {name}',file=sys.stderr,flush=True)
     with tempfile.TemporaryDirectory(prefix='.ppc-',dir=dst.parent) as tmp:
         work = Path(tmp)
         raw = work/'generated'
         cmd[cmd.index('--out')+1] = raw
+        progress('emit')
         subprocess.run([sys.executable,'-B',*map(str,cmd),'--chain-form'],cwd=tool,check=True)
         regions = read_ranges((raw/'ranges.tsv').read_text())
         contained = lambda pc: any(r.start<=pc<r.end for r in regions)
@@ -101,6 +110,7 @@ def translate(p, tool, dst, args, cmd):
         env.pop('SAGAS_CORE_REPL',None)
         notes = []
         def run(name,*args):
+            progress(name)
             argv=[sys.executable,'-B',str(chain/name),*map(str,args)]
             result = subprocess.run(argv, cwd=work, env=env, capture_output=True, text=True)
             log=(result.stdout+result.stderr).strip()
@@ -158,6 +168,14 @@ def translate(p, tool, dst, args, cmd):
         plan = work/'source-plan.json'
         plan.write_text(json.dumps({'tree_id':'standalone','tree':str(work/'i')}))
         run('stage_ee.py',work/'i',work/'final',plan,work/'result-plan.json')
+        if ps_fast:
+            # Paired-single statements on host locals (one FP check per region); the
+            # functions it does not change pass through as they are.
+            run('cg/psfast.py',work/'final'/'funcs',work/'ps','--portable')
+            for f in sorted((work/'ps').glob('*.c')):
+                shutil.copyfile(f,work/'final'/'funcs'/f.name)
+            shutil.copyfile(chain/'cg'/'cg_ps.h',work/'final'/'funcs'/'cg_ps.h')
+            notes.append({'pass':'cg_ps.h','sha256':digest(chain/'cg'/'cg_ps.h')})
         meta = write(raw,work/'final',dst,chain,p.id,points,bool(gx))
         for name in ('GPBATCH_SITES.json','inline_report.json'):
             if (b/name).is_file():

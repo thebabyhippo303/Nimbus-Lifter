@@ -9,7 +9,9 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
+import threading
 
 
 def digest(path):
@@ -130,7 +132,7 @@ def prepare_sources(target, module_id, folder, runtime, output, *, processor=Non
     return plan
 
 
-def compile_module(plan, module_id, folder, destination, jobs, cc, opt, images=()):
+def compile_module(plan, module_id, folder, destination, jobs, cc, opt, images=(), direct_calls=False):
     """Compile the portable output exactly as a downstream build would consume it.
 
     images: (prefix, plan, folder) for more images in the same module (GameCube
@@ -150,12 +152,19 @@ def compile_module(plan, module_id, folder, destination, jobs, cc, opt, images=(
     destination.mkdir(parents=True, exist_ok=False)
     binary = destination / (module_id + ".so")
     with tempfile.TemporaryDirectory(dir=destination, prefix=".obj-") as tmp:
+        # progress on stderr for a front end: "progress compile DONE/TOTAL" after each unit
+        total = len(sources) + sum(len(image_plan['units']) for _, image_plan, _ in images)
+        done = [0]
+        lock = threading.Lock()
         def compile_all(units, cwd, unit_flags, out):
             out.mkdir(parents=True, exist_ok=True)
             def compile_one(item):
                 idx, src = item
                 obj = out / f"part{idx:05d}.o"
                 subprocess.run([compiler, *unit_flags, "-c", str(src), "-o", str(obj)], cwd=cwd, check=True)
+                with lock:
+                    done[0] += 1
+                    print(f"progress compile {done[0]}/{total}", file=sys.stderr, flush=True)
                 return obj
             with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
                 return list(pool.map(compile_one, enumerate(units)))
@@ -174,6 +183,10 @@ def compile_module(plan, module_id, folder, destination, jobs, cc, opt, images=(
             exports += [prefix + e for e in image_plan['exports']]
         result = Path(tmp) / "module.so"
         link_checks = ['-Wl,-z,defs'] if plan['target'] in ('gc','gba') else []
+        # direct_calls: calls from lifted code to the runtime helpers bind inside the
+        # module (direct calls, not PLT stubs). The host overrides none of them.
+        if direct_calls:
+            link_checks.append('-Wl,-Bsymbolic')
         subprocess.run([compiler, "-shared", *link_checks, "-o", str(result), *map(str, objects), "-lm"], check=True)
         symbols = subprocess.check_output(["nm", "-D", "--defined-only", str(result)], text=True)
         public = {s.split()[-1] for s in symbols.splitlines() if s.split()}

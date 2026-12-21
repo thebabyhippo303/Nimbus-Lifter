@@ -45,6 +45,9 @@ PURE = {'mem_read8', 'mem_read16', 'mem_read32', 'mem_read64', 'mem_write8', 'me
 CALLISH = re.compile(r'\b([A-Za-z_]\w*)\s*\(')
 OTHER_CTX = re.compile(r'ctx->(?!gpr\[\d+\]|fpr\[\d+\]|ps1\[\d+\]|cr\b|xer\b|lr\b|ctr\b)')
 INCLUDE = '#include "/home/charles-ruble/nimbus/runtime/nimbus-cpu-r2/include/nimbus_fp_inline.h"\n#include "cg_ps.h"\n'
+# --portable (the nimbus-lift chain, option ps_fast): the runtime's include directory is on the compiler's path and cg_ps.h sits beside
+# the function files; the includes go after the file's own, which declare CPUState
+PORTABLE = '#include "nimbus_fp_inline.h"\n#include "cg_ps.h"\n'
 
 
 def q(kind, n):
@@ -123,7 +126,9 @@ def safe(lines):
 
 
 def arith(r, name, args, out):
+    # register numbers come as 7 or as 0x7u (the portable chain writes ps_madds operands in hex)
     a = [x.strip() for x in args.split(',')]
+    a = [x if x in ('true', 'false') else str(int(x.rstrip('uU'), 0)) for x in a]
     F, P = (lambda i: 'q_F%s' % i), (lambda i: 'q_P%s' % i)
     d = int(a[0])
     if name in ('ps_add_op', 'ps_sub_op', 'ps_mul_op'):
@@ -276,6 +281,7 @@ def body(lines):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('src'); ap.add_argument('out'); ap.add_argument('--base')
+    ap.add_argument('--portable', action='store_true')
     a = ap.parse_args()
     src, dst = Path(a.src), Path(a.out); dst.mkdir(parents=True, exist_ok=True)
     files = fns = sites = 0
@@ -300,7 +306,10 @@ def main():
             i = j
         if changed:
             k = next(n for n, x in enumerate(out) if x.startswith('#include'))
-            text = '\n'.join(out[:k]) + ('\n' if k else '') + INCLUDE + '\n'.join(out[k:])
+            if a.portable:
+                while k < len(out) and out[k].startswith('#include'):
+                    k += 1
+            text = '\n'.join(out[:k]) + ('\n' if k else '') + (PORTABLE if a.portable else INCLUDE) + '\n'.join(out[k:])
             (dst / p.name).write_text(text, errors='surrogateescape')
             files += 1; fns += changed
     print(f'psfast: {files} files, {fns} functions, {sites} statements')

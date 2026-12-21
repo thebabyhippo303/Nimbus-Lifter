@@ -328,6 +328,7 @@ def main(argv=None):
             base['extracted'] = str(p.input.relative_to(out))
         base['image_sha256'] = image_hash
         images = array(p.options.pop('images', []), 'images') if p.target == 'gc' else []
+        direct_calls = p.flag('direct_calls', True) if p.target == 'gc' else False
         fn = {'psp':psp,'ps2':ps2,'gc':powerpc,'gba':gba}[p.target]
         units, metrics = fn(p,tool,src,args)
         base.update(metrics=metrics, status='emitted', emit_seconds=round(time.monotonic()-started,3))
@@ -351,7 +352,8 @@ def main(argv=None):
         if args.compile:
             dst=out/'native'
             module=compile_module(plan,p.id,src,dst,args.jobs,args.cc,args.opt,
-                                  images=[(e['prefix'], e['plan'], e['source']) for e in extra])
+                                  images=[(e['prefix'], e['plan'], e['source']) for e in extra],
+                                  direct_calls=direct_calls)
             base.update(status='compiled',module=str(module.relative_to(out)),
                         module_sha256=digest(module),optimization=args.opt)
         p.verify_inputs()
