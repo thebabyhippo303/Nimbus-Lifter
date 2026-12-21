@@ -9,7 +9,10 @@ BASE = re.compile(r'^\s*u32 ea = (?:r_G(?:1|2|13)|ctx->gpr\[(?:1|2|13)\]) [+-] '
 STORE = re.compile(r'\b(?:mem_write|cg_inl_write)(8|16|32|64)\(ctx, ea,')
 os.makedirs(dst + '/funcs', exist_ok=True); os.makedirs(dst + '/unity', exist_ok=True)
 files = sites = 0
-for name in sorted(os.listdir(src + '/funcs')):
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'cg'))
+import par
+
+def _stackstore_one(name):
     lines = open(f'{src}/funcs/{name}', errors='surrogateescape').read().split('\n')
     changed = 0
     for i, line in enumerate(lines):
@@ -23,7 +26,10 @@ for name in sorted(os.listdir(src + '/funcs')):
             if new != lines[j]:
                 lines[j] = new; changed += 1
     open(f'{dst}/funcs/{name}', 'w', errors='surrogateescape').write('\n'.join(lines))
-    files += bool(changed); sites += changed
+    return bool(changed), changed
+
+ss_res = par.par_map(_stackstore_one, sorted(os.listdir(src + '/funcs')))
+files = sum(x[0] for x in ss_res); sites = sum(x[1] for x in ss_res)
 srcw = src.replace(os.path.expanduser('~/agentlab/luna-01-disk'), '')  # unity batches use the /workspace path
 dstw = dst.replace(os.path.expanduser('~/agentlab/luna-01-disk'), '')
 for name in sorted(os.listdir(src + '/unity')):

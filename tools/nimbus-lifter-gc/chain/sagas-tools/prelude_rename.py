@@ -33,6 +33,28 @@ def rename(text):
     return text
 
 
+_PR_DST = None
+
+
+def _rename_one(item):
+    f, repl_path = item
+    out = _PR_DST / "funcs" / f.name
+    if repl_path is not None:
+        new = rename(Path(repl_path).read_text())
+        out.write_text(new)
+        return (1, 0, int(bool(WORD.search(new))))
+    if f.suffix not in (".c", ".h"):
+        shutil.copy2(f, out)
+        return (0, 1, 0)
+    text = f.read_text()
+    new = rename(text)
+    if new == text:
+        shutil.copy2(f, out)
+        return (0, 1, int(bool(WORD.search(text))))
+    out.write_text(new)
+    return (1, 0, int(bool(WORD.search(new))))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("tree_in")
@@ -48,30 +70,20 @@ def main():
         shutil.copytree(src, dst)
         print('%s: Nimbus tree copied unchanged' % dst)
         return
+    global _PR_DST
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "cg"))
+    import par
     repl = dict(r.split("=", 1) for r in a.replace)
     (dst / "funcs").mkdir(parents=True)
     (dst / "unity").mkdir()
-    changed = linked = 0
-    for f in sorted((src / "funcs").iterdir()):
-        out = dst / "funcs" / f.name
-        if f.name in repl:
-            out.write_text(rename(Path(repl.pop(f.name)).read_text()))
-            changed += 1
-            continue
-        if f.suffix not in (".c", ".h"):
-            shutil.copy2(f, out)
-            linked += 1
-            continue
-        text = f.read_text()
-        new = rename(text)
-        if new == text:
-            shutil.copy2(f, out)
-            linked += 1
-        else:
-            out.write_text(new)
-            changed += 1
+    _PR_DST = dst
+    items = [(f, repl.pop(f.name, None)) for f in sorted((src / "funcs").iterdir())]
     if repl:
         sys.exit("--replace names not in the tree: %s" % ", ".join(repl))
+    res = par.par_map(_rename_one, items)
+    changed = sum(x[0] for x in res)
+    linked = sum(x[1] for x in res)
+    left = sum(x[2] for x in res)
     # the batches name function files by their /workspace path; point them at the new tree
     old_ws = [str(src / "funcs") + "/"]
     ws = Path("/workspace").resolve()
@@ -88,7 +100,6 @@ def main():
     for extra in ("MANIFEST.json",):
         if (src / extra).exists():
             shutil.copy2(src / extra, dst / extra)
-    left = sum(1 for f in (dst / "funcs").glob("*.[ch]") if WORD.search(f.read_text(errors="replace")))
     print("%s: %d files renamed, %d copied as they are; %d still use an old name" % (dst, changed, linked, left))
 
 

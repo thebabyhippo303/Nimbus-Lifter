@@ -6,12 +6,13 @@ Per generated function (func_X with its loop_ helpers):
 import os, re, sys, json, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # kit: ir.py next to this file
 import ir
+import par
 D = sys.argv[1]
 DC = re.compile(r'SAGAS_DC_TRY\(ctx, 0x([0-9A-F]+)u, func_[0-9A-F]+, 0x([0-9A-F]+)u\)')
 MW = re.compile(r'^(stmw|lmw)\s+r(\d+),')
-out = {}
-for f in sorted(os.listdir(D)):
-    if not (f.startswith('func_') and f.endswith('.c')): continue
+
+
+def _summarize_one(f):
     parts = ir.parse_file(open(os.path.join(D, f)).read())
     fn = f[5:13]
     s = dict(n_insn=0, reads=set(), writes=set(), dc=[], indirect=0, helpers=collections.Counter(), loops=0, mw=0, blr=0)
@@ -42,7 +43,11 @@ for f in sorted(os.listdir(D)):
     s['reads'] = sorted(s['reads']); s['writes'] = sorted(s['writes'])
     s['leaf'] = not s['dc'] and not s['indirect'] and not s['helpers']
     s['helpers'] = dict(s['helpers'])
-    out[fn] = s
+    return fn, s
+
+
+files = [f for f in sorted(os.listdir(D)) if f.startswith('func_') and f.endswith('.c')]
+out = dict(par.par_map(_summarize_one, files))
 json.dump(out, open(sys.argv[2], 'w'))
 n = len(out); leaf = sum(v['leaf'] for v in out.values())
 print('functions', n, 'leaf', leaf, 'with indirect', sum(1 for v in out.values() if v['indirect']), 'with helpers', sum(1 for v in out.values() if v['helpers']))

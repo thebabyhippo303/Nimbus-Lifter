@@ -279,39 +279,52 @@ def body(lines):
     return ['    ' + ' '.join(decl)] + out, sites
 
 
+_PS_DST = None
+_PS_BASE = None
+_PS_PORTABLE = False
+
+
+def _psfast_one(p):
+    q2 = Path(_PS_BASE) / p.name if _PS_BASE and (Path(_PS_BASE) / p.name).exists() else p
+    ls = q2.read_text(errors='surrogateescape').split('\n')
+    out, i, changed, sites = [], 0, 0, 0
+    while i < len(ls):
+        m = HEAD.match(ls[i])
+        if not m or m.group(3).endswith('_orig'):
+            out.append(ls[i]); i += 1
+            continue
+        j = i + 1
+        while ls[j] != '}':
+            j += 1
+        b = body(ls[i + 1:j])
+        out.append(ls[i])
+        if b:
+            out += b[0]; changed += 1; sites += b[1]
+        else:
+            out += ls[i + 1:j]
+        i = j
+    if changed:
+        k = next(n for n, x in enumerate(out) if x.startswith('#include'))
+        if _PS_PORTABLE:
+            while k < len(out) and out[k].startswith('#include'):
+                k += 1
+        text = '\n'.join(out[:k]) + ('\n' if k else '') + (PORTABLE if _PS_PORTABLE else INCLUDE) + '\n'.join(out[k:])
+        (_PS_DST / p.name).write_text(text, errors='surrogateescape')
+        return (1, changed, sites)
+    return (0, 0, 0)
+
+
 def main():
+    global _PS_DST, _PS_BASE, _PS_PORTABLE
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import par
     ap = argparse.ArgumentParser(); ap.add_argument('src'); ap.add_argument('out'); ap.add_argument('--base')
     ap.add_argument('--portable', action='store_true')
     a = ap.parse_args()
     src, dst = Path(a.src), Path(a.out); dst.mkdir(parents=True, exist_ok=True)
-    files = fns = sites = 0
-    for p in sorted(src.glob('*.c')):
-        q2 = Path(a.base) / p.name if a.base and (Path(a.base) / p.name).exists() else p
-        ls = q2.read_text(errors='surrogateescape').split('\n')
-        out, i, changed = [], 0, 0
-        while i < len(ls):
-            m = HEAD.match(ls[i])
-            if not m or m.group(3).endswith('_orig'):
-                out.append(ls[i]); i += 1
-                continue
-            j = i + 1
-            while ls[j] != '}':
-                j += 1
-            b = body(ls[i + 1:j])
-            out.append(ls[i])
-            if b:
-                out += b[0]; changed += 1; sites += b[1]
-            else:
-                out += ls[i + 1:j]
-            i = j
-        if changed:
-            k = next(n for n, x in enumerate(out) if x.startswith('#include'))
-            if a.portable:
-                while k < len(out) and out[k].startswith('#include'):
-                    k += 1
-            text = '\n'.join(out[:k]) + ('\n' if k else '') + (PORTABLE if a.portable else INCLUDE) + '\n'.join(out[k:])
-            (dst / p.name).write_text(text, errors='surrogateescape')
-            files += 1; fns += changed
+    _PS_DST, _PS_BASE, _PS_PORTABLE = dst, a.base, a.portable
+    res = par.par_map(_psfast_one, sorted(src.glob('*.c')))
+    files = sum(x[0] for x in res); fns = sum(x[1] for x in res); sites = sum(x[2] for x in res)
     print(f'psfast: {files} files, {fns} functions, {sites} statements')
 
 

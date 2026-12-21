@@ -11,14 +11,22 @@ DEF = re.compile(r'\b((?:func|loop)_[0-9A-Fa-f]{8}\w*)\(CPUState\* ctx\) \{')
 STORE = re.compile(r'\b(?:mem_write|cg_inl_write)(8|16|32|64)\(ctx, ')
 os.makedirs(dst + '/funcs', exist_ok=True); os.makedirs(dst + '/unity', exist_ok=True)
 files = sites = kept = 0
-for name in sorted(os.listdir(src + '/funcs')):
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'cg'))
+import par
+
+def _gpprof_one(name):
     text = open(f'{src}/funcs/{name}', errors='surrogateescape').read()
+    kept = files = sites = 0
     if writers & set(DEF.findall(text)):
-        kept += 1
+        kept = 1
     else:
         text, n = STORE.subn(lambda m: f'mem_write{m[1]}_nogp(ctx, ', text)
-        sites += n; files += bool(n)
+        sites = n; files = int(bool(n))
     open(f'{dst}/funcs/{name}', 'w', errors='surrogateescape').write(text)
+    return files, sites, kept
+
+gp_res = par.par_map(_gpprof_one, sorted(os.listdir(src + '/funcs')))
+files = sum(x[0] for x in gp_res); sites = sum(x[1] for x in gp_res); kept = sum(x[2] for x in gp_res)
 srcw = src.replace(os.path.expanduser('~/agentlab/luna-01-disk'), '')
 dstw = dst.replace(os.path.expanduser('~/agentlab/luna-01-disk'), '')
 for name in sorted(os.listdir(src + '/unity')):

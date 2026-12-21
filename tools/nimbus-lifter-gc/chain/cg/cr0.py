@@ -60,8 +60,9 @@ def process(path):
     open(path, 'w').write('\n'.join(branchfree(out)))
 
 if __name__ == '__main__':
-    d = sys.argv[1]; n = 0
-    for f in sorted(os.listdir(d)):
-        if f.startswith('func_') and f.endswith('.c'):
-            process(os.path.join(d, f)); n += 1
-    print('cr0: processed %d files' % n)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import par
+    d = sys.argv[1]
+    paths = [os.path.join(d, f) for f in sorted(os.listdir(d)) if f.startswith('func_') and f.endswith('.c')]
+    par.par_map(process, paths)
+    print('cr0: processed %d files' % len(paths))

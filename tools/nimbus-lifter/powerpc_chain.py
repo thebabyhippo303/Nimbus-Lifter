@@ -105,7 +105,8 @@ def translate(p, tool, dst, args, cmd):
             cfg.update(gx_layout(gx,regions))
         config = work/'inputs.json'
         config.write_text(json.dumps(cfg))
-        env = dict(os.environ, NIMBUS_CHAIN_CONFIG=str(config), NIMBUS_DGX_CONFIG=str(config))
+        env = dict(os.environ, NIMBUS_CHAIN_CONFIG=str(config), NIMBUS_DGX_CONFIG=str(config),
+                   NIMBUS_JOBS=str(args.jobs))
         env.pop('PYTHONOPTIMIZE',None)
         env.pop('SAGAS_CORE_REPL',None)
         notes = []

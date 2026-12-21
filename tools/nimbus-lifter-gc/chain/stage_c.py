@@ -29,33 +29,46 @@ natives = {}
 skip = {f'func_{v}.c' for v in natives.values()}
 
 # FPSCR pass, then sc-hle and cp-run, over the func files
-nfp = nsc = ncp = 0
+sys.path.insert(0, str(HERE / 'cg'))
+import par                                       # noqa: E402
 hook = 'sagas_sc_hle'
 fpscr_file = ST/'fpscr_pass.py'
 fpscr = compile(fpscr_file.read_bytes(), str(fpscr_file), 'exec')
+rt_hash = hashlib.sha256((HERE.parent / 'gc-opt/gcopt/rt/gcopt_rt.h').read_bytes()).hexdigest()[:12]
 import contextlib, io
-for f in sorted(os.listdir(F)):
-    if not (f.startswith('func_') and f.endswith('.c')) or f in skip:
-        continue
+
+def _stage_c_one(f):
     p = F / f
     t0 = p.read_text(errors='surrogateescape')
-    saved_args = sys.argv
-    try:
-        sys.argv = [str(fpscr_file), str(p), str(p)+'.fp']
-        with contextlib.redirect_stdout(io.StringIO()):
-            exec(fpscr, {'__file__':str(fpscr_file), '__name__':'__main__'})
-    finally:
-        sys.argv = saved_args
-    t = Path(str(p) + '.fp').read_text(errors='surrogateescape'); os.unlink(str(p) + '.fp')
-    nfp += t != t0
+    if 'ppc_fcmp(' in t0 or 'ppc_fdivs(' in t0 or 'ppc_frsp(' in t0 or 'ppc_fsub(' in t0:
+        tmp_fp = f'{p}.{os.getpid()}.fp'
+        saved_args = sys.argv
+        try:
+            sys.argv = [str(fpscr_file), str(p), tmp_fp]
+            with contextlib.redirect_stdout(io.StringIO()):
+                exec(fpscr, {'__file__': str(fpscr_file), '__name__': '__main__'})
+        finally:
+            sys.argv = saved_args
+        t = Path(tmp_fp).read_text(errors='surrogateescape'); os.unlink(tmp_fp)
+    else:
+        t = t0
+    fp_hit = int(t != t0)
     t2, recs = schle.transform_text(t, f[:-2], hook)
-    nsc += sum(r['status'] == 'applied' for r in recs)
+    sc_hit = sum(r['status'] == 'applied' for r in recs)
     t3, recs = copyrun.transform_text(t2)
+    cp_hit = 0
     if any(r.get('status') == 'applied' for r in recs):
-        ncp += sum(r.get('status') == 'applied' for r in recs)
-        t3 = gpipe.add_header(t3, hashlib.sha256((HERE.parent / 'gc-opt/gcopt/rt/gcopt_rt.h').read_bytes()).hexdigest()[:12])
+        cp_hit = sum(r.get('status') == 'applied' for r in recs)
+        t3 = gpipe.add_header(t3, rt_hash)
     if t3 != t0:
         p.write_text(t3, errors='surrogateescape')
+    return fp_hit, sc_hit, cp_hit
+
+c_files = [f for f in sorted(os.listdir(F)) if f.startswith('func_') and f.endswith('.c') and f not in skip]
+c_res = par.par_map(_stage_c_one, c_files)
+nfp = sum(x[0] for x in c_res)
+nsc = sum(x[1] for x in c_res)
+ncp = sum(x[2] for x in c_res)
 if ncp:
     shutil.copy2(HERE.parent / 'gc-opt/gcopt/rt/gcopt_rt.h', F / 'gcopt_rt.h')
 note(f'cg15: fpscr_pass changed {nfp} files; sc-hle {nsc} sites ({schle.ensure_definition(str(F), str(out / "unity"), hook)}); cp-run {ncp} runs')

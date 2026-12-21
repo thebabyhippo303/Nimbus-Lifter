@@ -24,6 +24,7 @@ from collections import defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ir
 import chaincfg
+import par
 
 MEM, CLEAN, DIRTY = 0, 1, 2
 
@@ -394,45 +395,69 @@ def scan_entries(texts):
 
 TRUE_ENTRIES = set()
 DROP_PC = os.environ.get('CG_KEEP_PC') is None
+_SCAN_SRC = ''
+_ALLOC_SRC = ''
+_ALLOC_DST = ''
+
+
+def _scan_one(f):
+    t = open(os.path.join(_SCAN_SRC, f)).read()
+    ent = scan_entries((t,))
+    for m in re.finditer(r'^void func_([0-9A-F]{8})\(', t, re.M):
+        ent.add(int(m.group(1), 16))
+    return ent
+
+
+def _alloc_one(f):
+    s = open(os.path.join(_ALLOC_SRC, f)).read()
+    parts = ir.parse_file(s)
+    lines = []
+    done = skipped = 0
+    for p in parts:
+        if isinstance(p, ir.Function):
+            body = transform(p)
+            if body is not None and p.items and p.items[0].kind == 'switch':
+                lines.append('static __attribute__((noinline, cold)) void %s_orig(CPUState* ctx) {' % p.name)
+                [lines.extend(it.lines) for it in p.items]; lines.append('}')
+            if body is None:
+                skipped += 1
+                lines.append(p.head); [lines.extend(it.lines) for it in p.items]; lines.append('}')
+            else:
+                done += 1
+                lines.extend(COLD_BAILS)
+                head = p.head
+                # Inlining makes gcc SLP-vectorize GPR spills into %ymm and then vzeroupper
+                # before every call. That tax is not in the non-inlined function. Keep spills scalar.
+                if any('/* cg-inline ' in l or '/* cg-cold */' in l for l in body):
+                    # Own line: difftest switch_cases requires the signature at column 0.
+                    lines.append('__attribute__((optimize("no-tree-slp-vectorize")))')
+                lines.append(head); lines += body; lines.append('}')
+        else:
+            lines.append(p)
+    open(os.path.join(_ALLOC_DST, f), 'w').write('\n'.join(lines))
+    return done, skipped
+
 
 if __name__ == '__main__':
     src, dst = sys.argv[1], sys.argv[2]
     os.makedirs(dst, exist_ok=True)
-    texts = {f: open(os.path.join(src, f)).read() for f in os.listdir(src) if f.startswith('func_') and f.endswith('.c')}
-    TRUE_ENTRIES |= scan_entries(texts.values())
-    for t in texts.values():  # function starts
-        for m in re.finditer(r'^void func_([0-9A-F]{8})\(', t, re.M): TRUE_ENTRIES.add(int(m.group(1), 16))
-    done = skipped = 0
-    for f in sorted(os.listdir(src)):
+    all_files = sorted(os.listdir(src))
+    func_files = [f for f in all_files if f.startswith('func_') and f.endswith('.c')]
+    _SCAN_SRC = src
+    for ent in par.par_map(_scan_one, func_files):
+        TRUE_ENTRIES |= ent
+    TRUE_ENTRIES.update(chaincfg.YIELD_INTS)
+    for f in all_files:
+        if f.startswith('func_') and f.endswith('.c'):
+            continue
         s = open(os.path.join(src, f)).read()
-        if not (f.startswith('func_') and f.endswith('.c')):
-            if f == 'sagas_dc.h':  # value-based FP fast paths for the generated code
-                extra = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cg_fp.h')).read()
-                at = s.rfind('#endif')  # inside the header's include guard
-                s = s[:at] + extra + '\n' + s[at:]
-            open(os.path.join(dst, f), 'w').write(s); continue
-        parts = ir.parse_file(s)
-        lines = []
-        for p in parts:
-            if isinstance(p, ir.Function):
-                body = transform(p)
-                if body is not None and p.items and p.items[0].kind == 'switch':
-                    lines.append('static __attribute__((noinline, cold)) void %s_orig(CPUState* ctx) {' % p.name)
-                    [lines.extend(it.lines) for it in p.items]; lines.append('}')
-                if body is None:
-                    skipped += 1
-                    lines.append(p.head); [lines.extend(it.lines) for it in p.items]; lines.append('}')
-                else:
-                    done += 1
-                    lines.extend(COLD_BAILS)
-                    head = p.head
-                    # Inlining makes gcc SLP-vectorize GPR spills into %ymm and then vzeroupper
-                    # before every call. That tax is not in the non-inlined function. Keep spills scalar.
-                    if any('/* cg-inline ' in l or '/* cg-cold */' in l for l in body):
-                        # Own line: difftest switch_cases requires the signature at column 0.
-                        lines.append('__attribute__((optimize("no-tree-slp-vectorize")))')
-                    lines.append(head); lines += body; lines.append('}')
-            else:
-                lines.append(p)
-        open(os.path.join(dst, f), 'w').write('\n'.join(lines))
+        if f == 'sagas_dc.h':  # value-based FP fast paths for the generated code
+            extra = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cg_fp.h')).read()
+            at = s.rfind('#endif')  # inside the header's include guard
+            s = s[:at] + extra + '\n' + s[at:]
+        open(os.path.join(dst, f), 'w').write(s)
+    _ALLOC_SRC, _ALLOC_DST = src, dst
+    res = par.par_map(_alloc_one, func_files)
+    done = sum(d for d, _ in res)
+    skipped = sum(sk for _, sk in res)
     print('functions allocated %d, unchanged %d' % (done, skipped))

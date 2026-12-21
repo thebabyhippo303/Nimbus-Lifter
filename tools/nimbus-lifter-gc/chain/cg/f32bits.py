@@ -87,13 +87,26 @@ def add_header(d):
     return True
 
 
+_F32_ON = set()
+
+
+def _f32_one(path):
+    c = collections.Counter()
+    process(path, _F32_ON, c)
+    return dict(c)
+
+
 if __name__ == '__main__':
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import par
     ap = argparse.ArgumentParser(); ap.add_argument('funcs'); ap.add_argument('--only', default='lfs,stfs'); ap.add_argument('--lfs-int', action='store_true', help='define CGS_LFS_INT in the header (integer widening variant)')
     a = ap.parse_args(); on = set(a.only.split(','))
+    _F32_ON = on
     cnt = collections.Counter()
     files = sorted(f for f in os.listdir(a.funcs) if f.startswith('func_') and f.endswith('.c'))
-    for f in files:
-        process(os.path.join(a.funcs, f), on, cnt)
+    for d in par.par_map(_f32_one, [os.path.join(a.funcs, f) for f in files]):
+        cnt.update(d)
     hdr = add_header(a.funcs)
     if a.lfs_int:
         h = os.path.join(a.funcs, 'sagas_dc.h'); t = open(h).read(); m = '/* ---- tools/cg/f32bits.py'

@@ -5,6 +5,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CG, ST, RT = HERE / 'cg', HERE / 'sagas-tools', HERE / 'sagas-orig/rt'
+sys.path.insert(0, str(CG))
+import par  # noqa: E402
 src, od = map(Path, sys.argv[1:3])
 T = {n: od / n for n in ('c17g-all2', 'c18i', 'c18p', 'c18s')}
 for p in T.values():
@@ -19,8 +21,19 @@ def run(*cmd):
         sys.exit(f'FAILED {" ".join(map(str, cmd))}\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}')
     note(f'{Path(str(cmd[1])).name}: ' + ' | '.join((r.stdout + r.stderr).strip().splitlines()[-2:]))
 INC = re.compile(r'#include "([^"]*)/funcs/([^"/]+)"')
+_CP_SRC = None
+_CP_DST = None
+
+
+def _cp_one(name):
+    shutil.copy2(_CP_SRC / name, _CP_DST / name)
+
+
 def copy_tree(s, d):
-    shutil.copytree(s / 'funcs', d / 'funcs')
+    global _CP_SRC, _CP_DST
+    (d / 'funcs').mkdir(parents=True, exist_ok=True)
+    _CP_SRC, _CP_DST = s / 'funcs', d / 'funcs'
+    par.par_map(_cp_one, sorted(os.listdir(_CP_SRC)))
     (d / 'unity').mkdir()
     for b in sorted((s / 'unity').iterdir()):
         (d / 'unity' / b.name).write_text(INC.sub(lambda m: f'#include "{d}/funcs/{m.group(2)}"', b.read_text()))
@@ -48,13 +61,23 @@ old = 'const unsigned long long sagas_fastmem_base = 0x7C0000000000ull;'
 if s.count(old) != 1:
     sys.exit(f'{lf}: no single "{old}"')
 lf.write_text(s.replace(old, 'const unsigned long long sagas_fastmem_base = SAGAS_FM_BASE;   /* C18: follows the fast header (inc-opt14: 1 GiB) */'))
-fmb = 0
-for f in sorted(F.iterdir()):
-    if f.suffix in ('.c', '.inc', '.h'):
-        t = f.read_text(errors='surrogateescape'); k = t.count('(%[b],%[a])')
-        if k:
-            f.write_text(t.replace('(%[b],%[a])', '%c[b](%[a])'), errors='surrogateescape'); fmb += k
-left = [f.name for f in F.iterdir() if f.suffix in ('.c', '.inc', '.h') and re.search(r'0x7[cC]0000000000|%\[b\],', f.read_text(errors='surrogateescape'))]
+_FM_RE = re.compile(r'0x7[cC]0000000000|%\[b\],')
+
+
+def _fmbase_one(f):
+    t = f.read_text(errors='surrogateescape')
+    k = t.count('(%[b],%[a])')
+    if k:
+        t = t.replace('(%[b],%[a])', '%c[b](%[a])')
+        f.write_text(t, errors='surrogateescape')
+    bad = f.name if _FM_RE.search(t) else None
+    return k, bad
+
+
+fm_targets = [f for f in sorted(F.iterdir()) if f.suffix in ('.c', '.inc', '.h')]
+fm_res = par.par_map(_fmbase_one, fm_targets)
+fmb = sum(x[0] for x in fm_res)
+left = [x[1] for x in fm_res if x[1] is not None]
 if left:
     sys.exit(f'fmbase: old base or (%[b],..) templates left in {left[:5]}')
 note(f'c18i: fmbase, {fmb} asm template sites')

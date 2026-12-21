@@ -15,6 +15,7 @@ import collections, json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ir
 import chaincfg   # kit: per-game call data, yield points and checks (chaincfg.py)
+import par
 
 CALLS = chaincfg.CFG['calls_dir']
 GCOV = os.path.join(CALLS, 'gcall/out')
@@ -386,9 +387,24 @@ def write_support(src, dst):
     open(os.path.join(dst, 'sagas_dc_leaf.c'), 'w').write(c)
 
 
+_INL_SRC = ''
+_INL_DST = ''
+_INL_ELIG = {}
+_INL_ALLOW = set()
+_INL_GCOV = {}
+_INL_MAYBE = set()
+
+
+def _prep_callee_one(item):
+    addr, path, is_repl = item
+    REASONS.clear()
+    cal = prepare_callee(open(path).read(), addr)
+    return addr, cal, is_repl, dict(REASONS)
+
+
 def build_eligible(src, summary, repl):
     eligible = {}
-    n_cand = 0
+    cands = []
     for addr, s in summary.items():
         if not summary_candidate(addr, s):
             continue
@@ -399,73 +415,89 @@ def build_eligible(src, summary, repl):
         if not os.path.exists(path):
             REASONS['missing_file'] += 1
             continue
-        n_cand += 1
-        cal = prepare_callee(open(path).read(), addr)
+        cands.append((addr, path, addr in repl))
+    for addr, cal, is_repl, rsn in par.par_map(_prep_callee_one, cands):
+        REASONS.update(rsn)
         if cal is None:
             continue
-        cal['repl'] = addr in repl
+        cal['repl'] = is_repl
         eligible[addr] = cal
-    return eligible, n_cand
+    return eligible, len(cands)
+
+
+def _inline_file_one(f):
+    sp = os.path.join(_INL_SRC, f)
+    dp = os.path.join(_INL_DST, f)
+    if f == 'sagas_dc.h' or f == 'sagas_dc_leaf.c':
+        return (f, 'skip_support', {}, {}, {}, {}, {})
+    if not (f.startswith('func_') and f.endswith('.c')):
+        shutil.copy2(sp, dp)
+        return (f, 'other', {}, {}, {}, {}, {})
+    addr = f[5:13]
+    dc = summary_dc.get(addr)
+    if dc is None or not (set(dc) & _INL_MAYBE):
+        shutil.copy2(sp, dp)
+        return (f, 'skipped', {}, {}, {}, {}, {})
+    REASONS.clear()
+    sites = collections.Counter()
+    site_gcov = collections.Counter()
+    static_sites = collections.Counter()
+    inlined_sites = collections.Counter()
+    original = open(sp).read()
+    parts = ir.parse_file(original)
+    any_inline = False
+    for p in parts:
+        if not isinstance(p, ir.Function):
+            continue
+        new_items = []
+        for it in p.items:
+            lines = try_inline(p, it, _INL_ELIG, _INL_ALLOW, _INL_GCOV, _INL_MAYBE, sites, site_gcov,
+                               static_sites, inlined_sites)
+            if lines is None:
+                new_items.append(it)
+                continue
+            any_inline = True
+            frag = 'void func_00000000(CPUState* ctx) {\n' + '\n'.join(lines) + '\n}'
+            fp = [x for x in ir.parse_file(frag) if isinstance(x, ir.Function)]
+            if len(fp) != 1:
+                raise SystemExit('expand did not parse (%s %s)' % (f, it.addr))
+            new_items.extend(fp[0].items)
+        p.items = new_items
+    if not any_inline:
+        shutil.copy2(sp, dp)
+        return (f, 'copied', dict(sites), dict(site_gcov), dict(static_sites), dict(inlined_sites), dict(REASONS))
+    text = add_mem_helpers(ir.emit_file(parts))
+    err = check_gotos(text)
+    if err:
+        raise SystemExit('inline check failed %s: %s' % (f, err))
+    open(dp, 'w').write(text)
+    return (f, 'changed', dict(sites), dict(site_gcov), dict(static_sites), dict(inlined_sites), dict(REASONS))
 
 
 def process_tree(src, dst, eligible, allow, gcov, tgt):
+    global _INL_SRC, _INL_DST, _INL_ELIG, _INL_ALLOW, _INL_GCOV, _INL_MAYBE
     os.makedirs(dst, exist_ok=True)
     maybe = {k for k, e in eligible.items() if (not e['repl']) or k in allow}
+    _INL_SRC, _INL_DST = src, dst
+    _INL_ELIG, _INL_ALLOW, _INL_GCOV, _INL_MAYBE = eligible, allow, gcov, maybe
     sites = collections.Counter()
     site_gcov = collections.Counter()
     static_sites = collections.Counter()
     inlined_sites = collections.Counter()
     changed = copied = skipped = 0
     files = sorted(os.listdir(src))
-    for i, f in enumerate(files):
-        sp = os.path.join(src, f)
-        dp = os.path.join(dst, f)
-        if f == 'sagas_dc.h' or f == 'sagas_dc_leaf.c':
-            continue
-        if not (f.startswith('func_') and f.endswith('.c')):
-            shutil.copy2(sp, dp)
-            continue
-        addr = f[5:13]
-        sm = None
-        dc = summary_dc.get(addr)
-        if dc is None or not (set(dc) & maybe):
-            shutil.copy2(sp, dp)
-            skipped += 1
-            continue
-        original = open(sp).read()
-        parts = ir.parse_file(original)
-        any_inline = False
-        for p in parts:
-            if not isinstance(p, ir.Function):
-                continue
-            new_items = []
-            for it in p.items:
-                lines = try_inline(p, it, eligible, allow, gcov, maybe, sites, site_gcov,
-                                    static_sites, inlined_sites)
-                if lines is None:
-                    new_items.append(it)
-                    continue
-                any_inline = True
-                frag = 'void func_00000000(CPUState* ctx) {\n' + '\n'.join(lines) + '\n}'
-                fp = [x for x in ir.parse_file(frag) if isinstance(x, ir.Function)]
-                if len(fp) != 1:
-                    raise SystemExit('expand did not parse (%s %s)' % (f, it.addr))
-                new_items.extend(fp[0].items)
-            p.items = new_items
-        if not any_inline:
-            shutil.copy2(sp, dp)
+    for f, status, s1, s2, s3, s4, rsn in par.par_map(_inline_file_one, files):
+        sites.update(s1)
+        site_gcov.update(s2)
+        static_sites.update(s3)
+        inlined_sites.update(s4)
+        REASONS.update(rsn)
+        if status == 'changed':
+            changed += 1
+        elif status == 'copied':
             copied += 1
-            continue
-        text = add_mem_helpers(ir.emit_file(parts))
-        err = check_gotos(text)
-        if err:
-            raise SystemExit('inline check failed %s: %s' % (f, err))
-        open(dp, 'w').write(text)
-        changed += 1
-        if changed <= 3 or changed % 200 == 0:
-            print('inlined %d files (latest %s)' % (changed, f), flush=True)
-        if (i + 1) % 2000 == 0:
-            print('scanned %d/%d' % (i + 1, len(files)), flush=True)
+        elif status == 'skipped':
+            skipped += 1
     write_support(src, dst)
     return dict(sites=sites, site_gcov=site_gcov, static_sites=static_sites,
                 inlined_sites=inlined_sites, changed=changed, copied=copied, skipped=skipped,

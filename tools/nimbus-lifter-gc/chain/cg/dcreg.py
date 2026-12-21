@@ -193,6 +193,39 @@ def process(path, cnt, unknown, check):
         open(path, 'w').write('\n'.join(out)); cnt['files_changed'] += 1
 
 
+def _dcreg_transform_one(path):
+    cnt = collections.Counter(); unknown = collections.Counter()
+    L = open(path).read().split('\n'); out = []; i = 0; changed = False
+    while i < len(L):
+        hm = HEAD.match(L[i])
+        if not hm:
+            out.append(L[i]); i += 1; continue
+        j = i + 1
+        while j < len(L) and L[j] != '}': j += 1
+        body = L[i + 1:j]
+        k0 = 1 if body and '/* fpfast: ver */' in body[0] else 0
+        pp = any(re.match(r'#\s*(define|undef|include)\b', b) for b in body)
+        if len(body) <= k0 or not DECL.match(body[k0]) or pp:
+            cnt['skip_' + ('pp' if pp else 'noreg')] += 1
+            out.extend(L[i:j + 1]); i = j + 1; continue
+        out.append(L[i]); out.extend(body[:k0])
+        out.append('    s64 r_DC = ctx->downcount;   /* dcreg */')
+        for b in body[k0:]:
+            nb = rewrite_line(b, cnt, unknown)
+            changed |= nb != b
+            out.append(nb)
+        out.append('    ctx->downcount = r_DC;   /* dcreg: end of body */')
+        out.append(L[j]); cnt['bodies'] += 1; i = j + 1; changed = True
+    if changed:
+        cnt['files_changed'] += 1
+    return (path, ('\n'.join(out) if changed else None), dict(cnt), dict(unknown))
+
+
+def _dcreg_write_one(item):
+    path, text = item
+    open(path, 'w').write(text)
+
+
 def add_header(d):
     h = os.path.join(d, 'sagas_dc.h'); s = open(h).read()
     if MARK in s: return False
@@ -202,22 +235,29 @@ def add_header(d):
 
 
 if __name__ == '__main__':
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import par
     ap = argparse.ArgumentParser()
     ap.add_argument('funcs'); ap.add_argument('--files', default=''); ap.add_argument('--check', action='store_true')
     a = ap.parse_args()
     cnt = collections.Counter(); unknown = collections.Counter()
     files = [f + ('' if f.endswith('.c') else '.c') for f in a.files.split(',') if f] or \
             sorted(f for f in os.listdir(a.funcs) if f.startswith('func_') and f.endswith('.c'))
-    # pass 1: names only (nothing is written when an unknown call exists)
-    for f in files:
-        process(os.path.join(a.funcs, f), collections.Counter(), unknown, True)
+    paths = [os.path.join(a.funcs, f) for f in files]
+    # Single-pass parallel transform: validate zero unknown calls before writing anything!
+    results = par.par_map(_dcreg_transform_one, paths)
+    to_write = []
+    for path, new_text, c_d, u_d in results:
+        cnt.update(c_d)
+        unknown.update(u_d)
+        if new_text is not None:
+            to_write.append((path, new_text))
     if unknown:
         raise SystemExit('dcreg: unknown calls in bodies (add to PURE or WRAP after review): ' +
                          ', '.join('%s=%d' % kv for kv in unknown.most_common()))
     if a.check:
         print('dcreg --check: %d files, no unknown calls' % len(files)); sys.exit(0)
-    for f in files:
-        process(os.path.join(a.funcs, f), cnt, unknown, False)
+    par.par_map(_dcreg_write_one, to_write)
     hdr = add_header(a.funcs)
     print('dcreg: %d files, %d changed; %s; header %s' % (len(files), cnt.pop('files_changed', 0),
           ' '.join('%s=%d' % kv for kv in sorted(cnt.items())), 'appended' if hdr else 'already present'))

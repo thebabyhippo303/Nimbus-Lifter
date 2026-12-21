@@ -125,7 +125,19 @@ def add_header(d):
     return True
 
 
+_FP_ON = set()
+
+
+def _fpfast_one(path):
+    import collections
+    c = collections.Counter()
+    process(path, _FP_ON, c)
+    return dict(c)
+
+
 if __name__ == '__main__':
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import collections, par
     ap = argparse.ArgumentParser()
     ap.add_argument('funcs')
     ap.add_argument('--only', default=','.join(DEFAULT))
@@ -134,12 +146,12 @@ if __name__ == '__main__':
     on = set(x for x in a.only.split(',') if x)
     bad = on - set(ALL)
     if bad: raise SystemExit('fpfast: unknown transformation(s) %s' % ','.join(sorted(bad)))
-    import collections
+    _FP_ON = on
     cnt = collections.Counter()
     files = [f + ('' if f.endswith('.c') else '.c') for f in a.files.split(',') if f] or \
             sorted(f for f in os.listdir(a.funcs) if f.startswith('func_') and f.endswith('.c'))
-    for f in files:
-        process(os.path.join(a.funcs, f), on, cnt)
+    for d in par.par_map(_fpfast_one, [os.path.join(a.funcs, f) for f in files]):
+        cnt.update(d)
     hdr = add_header(a.funcs)
     print('fpfast (%s): %d files, %d changed; %s; header %s' % (','.join(sorted(on)), len(files), cnt.pop('files_changed', 0),
           ' '.join('%s=%d' % kv for kv in sorted(cnt.items())), 'appended' if hdr else 'already present'))

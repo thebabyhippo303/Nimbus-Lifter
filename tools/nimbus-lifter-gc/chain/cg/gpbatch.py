@@ -214,7 +214,18 @@ def transform(text):
     return text, sites
 
 
+def _gpbatch_one(path):
+    before = path.read_text(); after, sites = transform(before)
+    if sites:
+        path.write_text(after)
+        return path.stem, sites
+    return None
+
+
 def main():
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import par
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('funcs', type=Path)
     ap.add_argument('--report', type=Path)
@@ -222,10 +233,9 @@ def main():
     a = ap.parse_args(); changed = {}; weights = {}
     if not a.funcs.is_dir(): ap.error('FUNCS_DIR must be an existing directory')
     index = json.loads(a.gcov_index.read_text()) if a.gcov_index else {}
-    for path in sorted(a.funcs.glob('func_*.c')):
-        before = path.read_text(); after, sites = transform(before)
-        if sites:
-            path.write_text(after); changed[path.stem] = sites
+    for res in par.par_map(_gpbatch_one, sorted(a.funcs.glob('func_*.c'))):
+        if res is not None:
+            changed[res[0]] = res[1]
     if a.gcov_index:
         # Read only changed functions' profile data. Never import/write in the
         # profile directories; a missing profile is unknown rather than zero.
