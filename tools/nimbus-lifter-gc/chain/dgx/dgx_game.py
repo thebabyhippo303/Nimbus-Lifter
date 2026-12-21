@@ -24,13 +24,35 @@ A game on an older SDK build than Sagas's (2002: Beyblade VForce, Super Mario Su
 instead: --ref-dol (a DOL, or a disc image: its main.dol is used) and --ref-gxbegin (that game's GXBegin address,
 when the reference has no symbol map). The sth and the __GXData slot are then found by their instruction pattern,
 GXBegin_count_reg is recorded, and the matrix-load natives (Sagas-only, unused by the Nimbus Lifter) are skipped.
+
+dgx_game.py --dol MAIN.dol|DISC.iso --no-reference [--symbols SYMBOLS.txt] [--out dgx.json]:
+for a player with one disc and no proven reference (no symbol map, no reference DOL). Opt-in; without it the tool
+behaves exactly as before. Every field is proved from the game's own code or the tool stops and writes nothing:
+  GXBegin, GXBegin_sth, GXBegin_count_reg, gxdata   the one discovered function (recomp discover) that loads
+                                                    0xCC010000 into r3, stores the opcode byte and then exactly one
+                                                    `sth rN, -32768(r3)` header count, and reads one small-data slot
+                                                    (r2 / r13): __GXData. More than one such function: refused.
+  layout_checked                                    __GXData's VCD / VAT layout read from the game's own CP writes:
+                                                    CP 0x50 <- +20, 0x60 <- +24, 0x70+i <- +28, 0x80+i <- +60,
+                                                    0x90+i <- +92 (the offsets mk_c18d.py's C6 lift reads). Any missing:
+                                                    refused.
+  gx_lib                                            the run of __GXData-reading functions around GXBegin (gaps of at
+                                                    most 40 functions); with --symbols naming GXSetGPMetric, the named
+                                                    rule above instead
+  gx_scope_skip                                     GX library functions called after `bl GXBegin` by another GX library
+                                                    function and storing to the FIFO (GXDrawCube -> GXDrawCubeFace)
+Taught by Godzilla: Destroy All Monsters Melee (GZDE70), the first disc RECOMPULATOR lifted with no reference: its
+first core had no Direct GX at all and Kami-No-Shinden refused it. Checked against the proven descriptors of Beyblade
+VForce, Harvest Moon: A Wonderful Life and Super Mario Sunshine (same GXBegin, header store, count register and
+__GXData slot on all three).
 """
 import argparse, json, os, re, struct, sys
 
 SAGAS_DOL = os.path.expanduser('~/agentlab/luna-01-disk/workspace/dbzsagas/private/orig/GZEE70/sys/main.dol')
 SAGAS_SYMS = os.path.expanduser('~/agentlab/luna-01-disk/workspace/dbzsagas/repo/config/GZEE70/symbols.txt')
 ap = argparse.ArgumentParser()
-ap.add_argument('--dol', required=True); ap.add_argument('--symbols', required=True); ap.add_argument('--out')
+ap.add_argument('--dol', required=True); ap.add_argument('--symbols', required='--no-reference' not in sys.argv[1:]); ap.add_argument('--out')
+ap.add_argument('--no-reference', action='store_true', help='prove every field from the game\'s own code, with no reference DOL or map (see above)')
 # the reference: Sagas (GZEE70) main.dol and its symbol map, wherever this machine keeps them
 ap.add_argument('--ref-dol', default=SAGAS_DOL); ap.add_argument('--ref-symbols', default=SAGAS_SYMS)
 ap.add_argument('--ref-gxbegin', help='GXBegin address in --ref-dol when the reference has no symbol map (hex)')
@@ -69,6 +91,145 @@ def load(p):
 def syms(p):
     return {m.group(1): (int(m.group(2), 16), int(m.group(3), 16)) for m in re.finditer(
         r'^(\S+) = \.(?:init|text):0x([0-9A-Fa-f]+); // type:function size:0x([0-9A-Fa-f]+)', open(p).read(), re.M)}
+def no_reference():
+    """--no-reference: every field from the game's own code (docstring); prints the descriptor or exits non-zero."""
+    if a.ref_gxbegin or a.ref_drop or a.layout_check or a.layout_read:
+        sys.exit('--no-reference takes no --ref-gxbegin, --ref-drop, --layout-check or --layout-read')
+    sx16 = lambda v: v - 0x10000 if v & 0x8000 else v
+    sx26 = lambda v: v - 0x4000000 if v & 0x2000000 else v
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))   # tools/nimbus-lifter-gc: recomp
+    from recomp.frontend import discover as rdiscover, dol as rdol
+    d = open(a.dol, 'rb').read()
+    if len(d) >= 0x440 and d[0x1C:0x20] == b'\xc2\x33\x9f\x3d':   # a GameCube disc image: its main.dol
+        d = d[struct.unpack('>I', d[0x420:0x424])[0]:]
+    img = rdol.load(d)
+    funcs = sorted(rdiscover.discover(img).ranges, key=lambda r: r.start)
+    if not funcs:
+        sys.exit('discovery found no functions in the DOL')
+    def fw(f):
+        b = img.read(f.start, f.end - f.start)
+        return struct.unpack('>%dI' % (len(b) // 4), b)
+    # GXBegin: lis r3,0xCC01; stb rX,-32768(r3) within six words before the one sth rN,-32768(r3); one __GXData slot
+    cands = []
+    for f in funcs:
+        w = fw(f)
+        st = [i for i, x in enumerate(w) if x & 0xFC1FFFFF == 0xB0038000]
+        if len(st) != 1:
+            continue
+        si = st[0]
+        if not any(w[j] & 0xFC1FFFFF == 0x98038000 for j in range(max(0, si - 6), si)) or 0x3C60CC01 not in w[:si]:
+            continue
+        slots = {((x >> 16) & 31, sx16(x & 0xFFFF)) for x in w if x >> 26 == 32 and ((x >> 16) & 31) in (2, 13)}
+        if len(slots) == 1:
+            cands.append((f, si, (w[si] >> 21) & 31, next(iter(slots))))
+    if len(cands) != 1:
+        sys.exit('GXBegin: %s function(s) with the GXBegin shape%s; give a proven dgx.json instead' % (
+            len(cands), (' (' + ', '.join('%08X' % c[0].start for c in cands[:6]) + ')') if cands else ''))
+    gb, si, cnt, gd = cands[0]
+    # __GXData's VCD / VAT layout from the CP writes of every function that reads __GXData
+    seen = {}; gdi = []
+    for k, f in enumerate(funcs):
+        w = fw(f)
+        if not any(x >> 26 == 32 and ((x >> 16) & 31, sx16(x & 0xFFFF)) == gd for x in w):
+            continue
+        gdi.append(k)
+        R = {}; pv = pa = None; cp = False   # register -> ('c', imm) | ('gd',) | ('cp', reg) | ('off', d) | ('w', off)
+        for x in w:
+            op, rd, ra, rb, im = x >> 26, (x >> 21) & 31, (x >> 16) & 31, (x >> 11) & 31, x & 0xFFFF
+            s = sx16(im)
+            if (op == 18 and x & 1) or x == 0x4E800020:   # a call or a return: nothing survives
+                R.clear(); pv = pa = None; cp = False; continue
+            if op in (16, 18):   # a branch inside the function: only the __GXData pointer survives (__GXSetVAT's loop)
+                R = {r: v for r, v in R.items() if v[0] == 'gd'}; pv = pa = None; cp = False; continue
+            if op == 14:   # addi / li
+                R[rd] = ('c', s) if ra == 0 else ('off', s) if s in (28, 60, 92) else ('cp', s) if s in (0x70, 0x80, 0x90) else None
+                if R[rd] is None: del R[rd]
+            elif op == 24:   # ori rA,rS,UIMM
+                if im in (0x70, 0x80, 0x90): R[ra] = ('cp', im)
+                elif not (rd == ra and im == 0): R.pop(ra, None)
+            elif op == 32:   # lwz
+                if (ra, s) == gd: R[rd] = ('gd',)
+                elif R.get(ra) == ('gd',): R[rd] = ('w', s)
+                else: R.pop(rd, None)
+            elif op == 31 and (x >> 1) & 0x3FF == 23:   # lwzx: __GXData + an indexed table base
+                va, vb = R.get(ra), R.get(rb)
+                o = vb[1] if va == ('gd',) and vb and vb[0] == 'off' else va[1] if vb == ('gd',) and va and va[0] == 'off' else None
+                if o is None: R.pop(rd, None)
+                else: R[rd] = ('w', o)
+            elif op == 38 and s == -32768:   # stb: a byte to the FIFO
+                v = R.get(rd)
+                if v == ('c', 0x08): cp = True   # the CP command byte
+                elif v and v[0] == 'c' and v[1] in (0x50, 0x60): pv, pa, cp = v[1], None, False
+                elif v and v[0] == 'cp': pa, pv, cp = v[1], None, False
+                else:
+                    if not cp: pv = pa = None
+                    cp = False
+            elif op == 36 and s == -32768:   # stw: a word to the FIFO
+                v = R.get(rd)
+                if pv is not None and v and v[0] == 'w' and (pv, v[1]) in ((0x50, 20), (0x60, 24)):
+                    seen.setdefault((pv, v[1]), f.start)
+                elif pa is not None and v and v[0] == 'w' and (pa, v[1]) in ((0x70, 28), (0x80, 60), (0x90, 92)):
+                    seen.setdefault((pa, v[1]), f.start)
+                pv = pa = None
+            elif op in (15, 21, 25, 28, 34, 40, 42):
+                R.pop(ra if op in (21, 25, 28) else rd, None)
+            elif op == 31:
+                xo = (x >> 1) & 0x3FF
+                if xo == 444 and rd == rb:   # mr rA,rS
+                    if rd in R: R[ra] = R[rd]
+                    else: R.pop(ra, None)
+                elif xo in (444, 28, 316, 24, 536, 792, 60, 124, 412, 476, 922, 954): R.pop(ra, None)
+                else: R.pop(rd, None)
+    need = ((0x50, 20), (0x60, 24), (0x70, 28), (0x80, 60), (0x90, 92))
+    miss = ['CP %#x <- __GXData+%d' % n for n in need if n not in seen]
+    if miss:
+        sys.exit('__GXData layout: no proof in the game\'s code for ' + ', '.join(miss) + '; give a proven dgx.json instead')
+    out = {'symbols': os.path.basename(a.symbols)} if a.symbols else {}
+    out['GXBegin'] = '%08X' % gb.start
+    out['GXBegin_sth'] = '%08X' % (gb.start + 4 * si)
+    out['GXBegin_count_reg'] = cnt
+    out['gxdata'] = [gd[0], gd[1]]
+    out['natives'] = 'skipped (no reference; not used by the Nimbus Lifter)'
+    out['layout_checked'] = ['VCD@%08X: CP 0x50 <- __GXData+20, CP 0x60 <- __GXData+24' % seen[(0x50, 20)],
+                             'VAT@%08X: CP 0x70+i <- __GXData+28+4i, CP 0x80+i <- __GXData+60+4i, CP 0x90+i <- __GXData+92+4i' % seen[(0x70, 28)]]
+    GS = syms(a.symbols) if a.symbols else {}
+    k0 = [k for k, f in enumerate(funcs) if f.start == gb.start][0]
+    run = []
+    for k in gdi:   # the run of __GXData readers that holds GXBegin
+        if not run or k - run[-1][-1] > 40: run.append([k])
+        else: run[-1].append(k)
+    run = next((r for r in run if r[0] <= k0 <= r[-1]), None)
+    if 'GXSetGPMetric' in GS:
+        gx = sorted(v[0] for n, v in GS.items() if re.match(r'^_*GX', n))
+        lo, hi = gx[0], GS['GXSetGPMetric'][0] + GS['GXSetGPMetric'][1]
+    elif run:
+        lo, hi = funcs[run[0]].start, funcs[run[-1]].end
+    else:
+        sys.exit('gx_lib: GXBegin is not inside a run of __GXData-reading functions')
+    if not lo <= gb.start < gb.start + 4 * si < hi:
+        sys.exit('gx_lib %08X..%08X does not hold GXBegin and its header store' % (lo, hi))
+    out['gx_lib'] = ['%08X' % lo, '%08X' % hi]
+    starts = {f.start: f for f in funcs}
+    skip = set()
+    for f in funcs:
+        if not lo <= f.start < hi:
+            continue
+        w = fw(f); opened = False
+        for i, x in enumerate(w):
+            if x >> 26 == 18 and x & 3 == 1:   # bl
+                t = (f.start + 4 * i + sx26(x & 0x3FFFFFC)) & 0xFFFFFFFF
+                if t == gb.start: opened = True
+                elif opened and lo <= t < hi and t in starts and any(sx16(y & 0xFFFF) == -32768 and y >> 26 in (36, 38, 44, 52) for y in fw(starts[t])):
+                    skip.add(t)
+    if skip:
+        out['gx_scope_skip'] = ['%08X' % t for t in sorted(skip)]
+    js = json.dumps(out, indent=1) + '\n'
+    if a.out:
+        open(a.out, 'w').write(js)
+    print(js, end='')
+    sys.exit(0)
+if a.no_reference:
+    no_reference()
 GW, SW = load(a.dol), load(a.ref_dol)
 GS = syms(a.symbols)
 SS = {} if (a.ref_gxbegin and not a.layout_check) else syms(a.ref_symbols)
