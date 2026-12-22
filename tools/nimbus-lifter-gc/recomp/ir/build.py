@@ -458,13 +458,17 @@ class Lifter(Builder):
         return self.nodes
 
 
-def build(image, function_range, budget=256, *, movie_interval=False, native_system=False):
+def build(image, function_range, budget=256, *, movie_interval=False, native_system=False, unknown_is_data=False):
+    """unknown_is_data: the caller has shown that no execution edge reaches a word outside the instruction set
+    (chain_print.check_entries), so such a word is data inside text, like a string or a pointer table."""
     if budget <= 0:raise ValueError("budget must be positive")
     data=image.read(function_range.start,function_range.end-function_range.start)
     instructions=[decode(word,function_range.start+4*i) for i,(word,) in enumerate(struct.iter_unpack(">I",data))]
     if native_system:
         instructions=[replace(i,native_system=True) if i.name in
                       ("mfspr","mtspr","dcbst","dcbf","dcbi","icbi") else i for i in instructions]
+    if unknown_is_data:
+        instructions=[replace(i,embedded=True) if i.name=="unknown" else i for i in instructions]
     costs,returns,loops,transparent=analyse(instructions)
     if movie_interval and not returns:
         raise ValueError('movie interval hooks require at least one proven linked return point')

@@ -368,6 +368,8 @@ def check_entries(image, regions, known_stops=()):
     range after a return or a data pointer alone is not an execution edge.
     A reachable unknown, including a zero word or a branch into another tile,
     must fail. Unreachable embedded data stays identified in the manifest.
+    That includes a word outside the instruction set (a constant in read-only data
+    linked into text): it is written as data that traps, never as an instruction.
     A known stop (ADDR:WORD from the game's profile) is an exact word the console itself stops on: the walk
     ends there, the word must be the one named, and every listed stop must be reached.
     """
@@ -411,7 +413,7 @@ def _write_range(region):
     from ..ir.build import build
     from ..ir.verify import verify
     image, target, effects, budget = _work
-    fn = build(image, region, budget, native_system=True)
+    fn = build(image, region, budget, native_system=True, unknown_is_data=True)   # after check_entries
     verify(fn, effects)
     text = emit(fn)
     if 'fallback_instruction(' in text:
