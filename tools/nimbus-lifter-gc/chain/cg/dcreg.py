@@ -50,6 +50,9 @@ PURE = {'sagas_f32_from_bits', 'cg_fadds', 'cg_fsubs', 'cg_fmuls', 'cg_fma', 'cg
 PURE |= {'ppc_ps_add_op', 'ppc_ps_sub_op', 'ppc_ps_mul_op', 'ppc_ps_div_op', 'ppc_ps_madd_op', 'ppc_ps_muls0',
          'ppc_ps_muls1', 'ppc_ps_madds0', 'ppc_ps_madds1', 'ppc_ps_sum0', 'ppc_ps_sum1', 'ppc_ps_res_op',
          'ppc_ps_rsqrte_op', 'ppc_trap_condition', 'gcopt_ram_span', 'GCOPT_PROBE'}
+# Ultimate Spider-Man: arithmetic with the overflow bit (addo, subfo). Reviewed the same way: ppc_add_overflowed compares its arguments,
+# ppc_set_xer_ov writes ctx->xer only, and the register pass writes every register back before a helper it does not know.
+PURE |= {'ppc_add_overflowed', 'ppc_set_xer_ov'}
 # calls that are wrapped (anything else that is not PURE stops the pass)
 WRAP_PREFIX = ('func_', 'loop_', 'nim_', 'hot_')
 WRAP = {'SAGAS_DC_TRY', 'CP_DC_TRY_R', 'cp_icall', 'sagas_sc_hle', 'ppc_fallback_instruction', 'ppc_rfi', 'ppc_tlbie',

@@ -48,6 +48,10 @@ def gx_layout(path, regions):
     external = spec.get('GXBegin_external', False)
     if type(count) is not int or not 0<=count<32 or type(external) is not bool:
         raise ValueError('bad GXBegin_count_reg or GXBegin_external')
+    # own_draws: a game without GXBegin. The core finds the draws it opens itself (nimbus_hand_gx.h).
+    own = spec.get('own_draws', False)
+    if type(own) is not bool or own and not external:
+        raise ValueError('bad own_draws')
     # gx_scope_skip: GX library functions that must not open a Direct GX scope because the
     # game calls them while a draw is open to write its vertices (GXDrawCube's GXDrawCubeFace).
     skip = spec.get('gx_scope_skip', [])
@@ -64,7 +68,7 @@ def gx_layout(path, regions):
     # Only addresses and data registers are used. No symbol file is required.
     return dict(gx_lib=[f'{start:08X}',f'{stop:08X}'],GXBegin=f'{begin:08X}',
                 GXBegin_sth=f'{store:08X}',gxdata=[reg,offset],
-                GXBegin_count_reg=count,GXBegin_external=external,
+                GXBegin_count_reg=count,GXBegin_external=external,own_draws=own,
                 gx_scope_skip=[f'{a:08X}' for a in skip])
 
 
@@ -178,6 +182,9 @@ def translate(p, tool, dst, args, cmd):
             shutil.copyfile(chain/'cg'/'cg_ps.h',work/'final'/'funcs'/'cg_ps.h')
             notes.append({'pass':'cg_ps.h','sha256':digest(chain/'cg'/'cg_ps.h')})
         meta = write(raw,work/'final',dst,chain,p.id,points,bool(gx))
+        if cfg.get('own_draws'):
+            header = dst/'nimbus_hand_gx.h'
+            header.write_text('#define NIMBUS_OWN_DRAWS 1  /* this game has no GXBegin */\n'+header.read_text())
         for name in ('GPBATCH_SITES.json','inline_report.json'):
             if (b/name).is_file():
                 (dst/name).write_text((b/name).read_text().replace(tmp,'<work>'))

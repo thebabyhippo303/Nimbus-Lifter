@@ -42,6 +42,14 @@ class EmbeddedDataTests(unittest.TestCase):
         self.assertEqual(listed.getvalue(),'')
         with self.assertRaisesRegex(ValueError,'holds 00000000'):
             chain_print.check_entries(image,(region,),['80001004:FFFFAE40'])
+    def test_reached_word_without_an_opcode_is_a_halt(self):
+        for word in (2,0x16000000,0xF8000001):                              # opcode 0 as an assertion, 5, and a 64-bit store
+            image,region=self.image(LI,word,BLR)
+            with contextlib.redirect_stderr(io.StringIO()) as log:
+                self.assertEqual(chain_print.check_entries(image,(region,)),2)
+            self.assertIn(f'80001004:{word:08X}',log.getvalue())
+            text=chain_print.emit(build(image,region,native_system=True,unknown_is_data=True))
+            self.assertIn('__builtin_trap();',text.split('label_80001004:')[1].split('label_80001008:')[0])
     def test_other_callers_keep_the_refusal(self):
         image,region=self.image(LI,BLR,CONSTANT)
         with self.assertRaisesRegex(ValueError,'unsupported PowerPC instruction'):

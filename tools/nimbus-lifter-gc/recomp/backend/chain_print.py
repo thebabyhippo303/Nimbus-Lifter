@@ -361,15 +361,20 @@ def emit(function):
     return '\n'.join(out) + '\n'
 
 
+# Primary opcodes (the top six bits of a word) that Gekko does not have. 30, 58 and 62 are 64-bit instructions.
+NO_OPCODE = frozenset((0, 1, 2, 5, 6, 9, 22, 30, 58, 62))
+
+
 def check_entries(image, regions, known_stops=()):
     """Decide execution from guest edges, not from a section's tiling.
 
     Text includes padding, pointer tables and strings. A tentative discovery
     range after a return or a data pointer alone is not an execution edge.
     A reachable unknown, including a branch into another tile, must fail, with one
-    exception: an all-zero word. The architecture guarantees it is an illegal
-    instruction, so the console stops there; the walk ends, the word is written as a
-    trap and its address is reported on stderr. Unreachable embedded data stays identified in the manifest.
+    exception: a word whose primary opcode does not exist on the processor, such as an
+    all-zero word. It is an illegal instruction, so the console stops there; games use
+    one as an assertion. The walk ends, the word is written as a trap and reported on
+    stderr. Unreachable embedded data stays identified in the manifest.
     That includes a word outside the instruction set (a constant in read-only data
     linked into text): it is written as data that traps, never as an instruction.
     A known stop (ADDR:WORD from the game's profile) is an exact word the console itself stops on: the walk
@@ -379,7 +384,7 @@ def check_entries(image, regions, known_stops=()):
     import sys
     from ..frontend.decode import decode
     sections = image.text
-    halts = set()
+    halts = {}
     stops = {int(a, 16): int(w, 16) for a, w in (s.split(':') for s in known_stops)}
     reached = set()
     seen = set()
@@ -398,8 +403,8 @@ def check_entries(image, regions, known_stops=()):
                     raise ValueError(f'known stop at {pc:08X} holds {word:08X}, not {stops[pc]:08X}')
                 reached.add(pc)
                 break
-            if word == 0:
-                halts.add(pc)
+            if word >> 26 in NO_OPCODE:
+                halts[pc] = word
                 break
             ins = decode(word,pc)
             if ins.name == 'unknown':
@@ -411,7 +416,7 @@ def check_entries(image, regions, known_stops=()):
                 break
             pc += 4
     if halts:
-        print('note: all-zero words the game can reach, written as halts: ' + ' '.join(f'{a:08X}' for a in sorted(halts)), file=sys.stderr)
+        print('note: words the game can reach that are no instruction, written as halts: ' + ' '.join(f'{a:08X}:{w:08X}' for a, w in sorted(halts.items())), file=sys.stderr)
     if set(stops) - reached:
         raise ValueError('known stops never reached: ' + ' '.join(f'{a:08X}' for a in sorted(set(stops) - reached)))
     return len(seen)

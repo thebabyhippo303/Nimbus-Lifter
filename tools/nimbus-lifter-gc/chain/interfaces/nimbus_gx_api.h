@@ -139,6 +139,9 @@ static inline __attribute__((always_inline)) void ngx_cp(NimbusGxStream* s, uint
     s->cp[r] = v;
     s->cp_gen[r] = s->gen;
   }
+#ifdef NIMBUS_OWN_DRAWS
+  s->cp[r] = v; /* without dedup too: the vertex format of a draw the game opens itself (nimbus_hand_gx.h) */
+#endif
   NimbusGxCmd* c = ngx__put(s, NGX_CP, 6u, 0u);
   c->a = r;
   c->b = v;

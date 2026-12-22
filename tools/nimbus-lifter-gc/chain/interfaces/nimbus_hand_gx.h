@@ -74,6 +74,9 @@ static inline __attribute__((always_inline)) NimbusGxStream* ngx_ready(void) {
   const unsigned raw_draw_ends = nimbus_gx_draw_raw;  /* a command comes: a raw draw before it is complete */
   if (sagas_gp_n) {
     if (!nimbus_gx_draw_raw && ngx__depth()) ngx__decode_pending(s);  /* inside a scope: the commands as records */
+#ifdef NIMBUS_OWN_DRAWS
+    if (nimbus_gx_draw_open) nimbus_gx_lift(1);  /* found among them, and a command comes: this draw is over */
+#endif
     if (sagas_gp_n) {  /* outside scopes (or a partial command left): the bytes as they are, in order */
       if (ngx__depth() && !nimbus_gx_draw_raw) nimbus_gx_partial_raw++;
       ngx_fifo_bytes(s, sagas_gp_buf, sagas_gp_n);
@@ -85,6 +88,26 @@ static inline __attribute__((always_inline)) NimbusGxStream* ngx_ready(void) {
   return s;
 }
 
+#ifdef NIMBUS_OWN_DRAWS
+static inline uint32_t ngx_vertex_size(uint32_t lo, uint32_t hi, uint32_t a, uint32_t b, uint32_t c);
+/* The lift defines NIMBUS_OWN_DRAWS for a game that has no GXBegin (Ultimate Spider-Man): it opens its draws itself, writing the
+   opcode and the count. A draw's size comes from the vertex format the CP was last sent. When all of it is in the
+   `left` bytes at b it leaves as a record, and its size is returned. Else 0: it is open until its last vertex is in, as after a
+   hooked GXBegin. Without a size it and what follows go on as bytes until the next command boundary, so none of its vertices is
+   ever read as a command. */
+static __attribute__((noinline, unused)) uint32_t ngx__own_draw(NimbusGxStream* const s, const unsigned char* b, uint32_t left) {
+  const uint32_t f = b[0] & 7u, count = (uint32_t)b[1] << 8 | b[2];
+  const uint32_t v = ngx_vertex_size(s->cp[0x50], s->cp[0x60], s->cp[0x70u + f], s->cp[0x80u + f], s->cp[0x90u + f]);
+  const uint32_t size = v != 0u && nimbus_gx_lift != 0 ? 3u + count * v : 0u;
+  if (size != 0u && size <= left) {
+    ngx_draw(s, b[0], count, b + 3, size - 3u);
+    return size;
+  }
+  nimbus_gx_draw_open = size;
+  nimbus_gx_draw_raw = size == 0u;
+  return 0u;
+}
+#endif
 static inline __attribute__((always_inline)) uint32_t ngx__be32(const unsigned char* p) {
   return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
 }
@@ -123,9 +146,17 @@ static inline __attribute__((always_inline)) void ngx__decode(NimbusGxStream* co
       ngx_account(s, 1u);  /* a NOP byte: position only */
       i += 1u;
     } else {
+#ifdef NIMBUS_OWN_DRAWS
+      const uint32_t draw = (op & 0xC0u) == 0x80u && left >= 3u ? ngx__own_draw(s, b + i, left) : 0u;
+      if (draw != 0u) {
+        i += draw;
+        continue;
+      }
+#else
       /* a draw nobody lifted (its vertex size is not known here): it and what follows go on as bytes until the next
          command boundary, so none of its vertices is ever read as a command */
       if ((op & 0xC0u) == 0x80u) nimbus_gx_draw_raw = 1;
+#endif
       break;
     }
   }
@@ -133,6 +164,9 @@ static inline __attribute__((always_inline)) void ngx__decode(NimbusGxStream* co
     __builtin_memmove(sagas_gp_buf, b + i, n - i);  /* (b may be the buffer itself: ngx__decode_pending) */
     sagas_gp_n = n - i;
     nimbus_gx_tail_n = n - i;
+#ifdef NIMBUS_OWN_DRAWS
+    if (nimbus_gx_draw_open) nimbus_gx_tail_n = 0;  /* an open draw, no tail */
+#endif
     nimbus_gx_tail_thread = ngx__thread();
   }
 }
@@ -245,6 +279,9 @@ static inline __attribute__((always_inline)) void ngx_gp_block_cont(const unsign
     if (nimbus_gx_draw_open && nimbus_gx_lift) nimbus_gx_lift(0);
     if (sagas_gp_n > 4096u - n && !nimbus_gx_draw_raw && ngx__depth())
       ngx__decode_pending(nimbus_gx_stream);  /* inside a scope: whole commands leave as records (a partial one stays) */
+#ifdef NIMBUS_OWN_DRAWS
+    if (nimbus_gx_draw_open) nimbus_gx_lift(0);  /* a draw found among them */
+#endif
     if (sagas_gp_n > 4096u - n) {  /* still none (outside scopes, a raw draw): the bytes move on as they are; a raw
                                       draw stays raw (it is not over) */
       ngx_fifo_bytes(nimbus_gx_stream, sagas_gp_buf, sagas_gp_n);

@@ -221,7 +221,7 @@ def write_images(modules: list[Module], folder: Path, gx_profile: Path | None) -
     options = {}
     if gx_profile:
         main = json.loads(gx_profile.read_text(encoding="utf-8"))
-        layout = {k: main[k] for k in ("gx_lib", "GXBegin", "GXBegin_sth", "GXBegin_count_reg", "gxdata") if k in main}
+        layout = {k: main[k] for k in ("gx_lib", "GXBegin", "GXBegin_sth", "GXBegin_count_reg", "gxdata", "own_draws") if k in main}
         (folder / "gx.json").write_text(json.dumps({**layout, "GXBegin_external": True}), encoding="utf-8")
         options["gx_profile"] = "gx.json"
     images = []

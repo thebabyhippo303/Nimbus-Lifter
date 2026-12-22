@@ -32,6 +32,9 @@ behaves exactly as before. Every field is proved from the game's own code or the
                                                     0xCC010000 into r3, stores the opcode byte and then exactly one
                                                     `sth rN, -32768(r3)` header count, and reads one small-data slot
                                                     (r2 / r13): __GXData. More than one such function: refused.
+                                                    None: the game writes the headers of its draws itself (Ultimate
+                                                    Spider-Man). GXBegin_external and own_draws are set, and the core
+                                                    finds the draws in the stream (nimbus_hand_gx.h, ngx__own_draw).
   layout_checked                                    __GXData's VCD / VAT layout read from the game's own CP writes:
                                                     CP 0x50 <- +20, 0x60 <- +24, 0x70+i <- +28, 0x80+i <- +60,
                                                     0x90+i <- +92 (the offsets mk_c18d.py's C6 lift reads). Any missing:
@@ -125,80 +128,98 @@ def no_reference():
         slots = {((x >> 16) & 31, sx16(x & 0xFFFF)) for x in w if x >> 26 == 32 and ((x >> 16) & 31) in (2, 13)}
         if len(slots) == 1:
             cands.append((f, si, (w[si] >> 21) & 31, next(iter(slots))))
-    if len(cands) != 1:
-        sys.exit('GXBegin: %s function(s) with the GXBegin shape%s; give a proven dgx.json instead' % (
-            len(cands), (' (' + ', '.join('%08X' % c[0].start for c in cands[:6]) + ')') if cands else ''))
-    gb, si, cnt, gd = cands[0]
-    # __GXData's VCD / VAT layout from the CP writes of every function that reads __GXData
-    seen = {}; gdi = []
-    for k, f in enumerate(funcs):
-        w = fw(f)
-        if not any(x >> 26 == 32 and ((x >> 16) & 31, sx16(x & 0xFFFF)) == gd for x in w):
-            continue
-        gdi.append(k)
-        R = {}; pv = pa = None; cp = False   # register -> ('c', imm) | ('gd',) | ('cp', reg) | ('off', d) | ('w', off)
-        for x in w:
-            op, rd, ra, rb, im = x >> 26, (x >> 21) & 31, (x >> 16) & 31, (x >> 11) & 31, x & 0xFFFF
-            s = sx16(im)
-            if (op == 18 and x & 1) or x == 0x4E800020:   # a call or a return: nothing survives
-                R.clear(); pv = pa = None; cp = False; continue
-            if op in (16, 18):   # a branch inside the function: only the __GXData pointer survives (__GXSetVAT's loop)
-                R = {r: v for r, v in R.items() if v[0] == 'gd'}; pv = pa = None; cp = False; continue
-            if op == 14:   # addi / li
-                R[rd] = ('c', s) if ra == 0 else ('off', s) if s in (28, 60, 92) else ('cp', s) if s in (0x70, 0x80, 0x90) else None
-                if R[rd] is None: del R[rd]
-            elif op == 24:   # ori rA,rS,UIMM
-                if im in (0x70, 0x80, 0x90): R[ra] = ('cp', im)
-                elif not (rd == ra and im == 0): R.pop(ra, None)
-            elif op == 32:   # lwz
-                if (ra, s) == gd: R[rd] = ('gd',)
-                elif R.get(ra) == ('gd',): R[rd] = ('w', s)
-                else: R.pop(rd, None)
-            elif op == 31 and (x >> 1) & 0x3FF == 23:   # lwzx: __GXData + an indexed table base
-                va, vb = R.get(ra), R.get(rb)
-                o = vb[1] if va == ('gd',) and vb and vb[0] == 'off' else va[1] if vb == ('gd',) and va and va[0] == 'off' else None
-                if o is None: R.pop(rd, None)
-                else: R[rd] = ('w', o)
-            elif op == 38 and s == -32768:   # stb: a byte to the FIFO
-                v = R.get(rd)
-                if v == ('c', 0x08): cp = True   # the CP command byte
-                elif v and v[0] == 'c' and v[1] in (0x50, 0x60): pv, pa, cp = v[1], None, False
-                elif v and v[0] == 'cp': pa, pv, cp = v[1], None, False
-                else:
-                    if not cp: pv = pa = None
-                    cp = False
-            elif op == 36 and s == -32768:   # stw: a word to the FIFO
-                v = R.get(rd)
-                if pv is not None and v and v[0] == 'w' and (pv, v[1]) in ((0x50, 20), (0x60, 24)):
-                    seen.setdefault((pv, v[1]), f.start)
-                elif pa is not None and v and v[0] == 'w' and (pa, v[1]) in ((0x70, 28), (0x80, 60), (0x90, 92)):
-                    seen.setdefault((pa, v[1]), f.start)
-                pv = pa = None
-            elif op in (15, 21, 25, 28, 34, 40, 42):
-                R.pop(ra if op in (21, 25, 28) else rd, None)
-            elif op == 31:
-                xo = (x >> 1) & 0x3FF
-                if xo == 444 and rd == rb:   # mr rA,rS
-                    if rd in R: R[ra] = R[rd]
-                    else: R.pop(ra, None)
-                elif xo in (444, 28, 316, 24, 536, 792, 60, 124, 412, 476, 922, 954): R.pop(ra, None)
-                else: R.pop(rd, None)
+    if len(cands) > 1:
+        sys.exit('GXBegin: %s functions with the GXBegin shape (%s); give a proven dgx.json instead' % (
+            len(cands), ', '.join('%08X' % c[0].start for c in cands[:6])))
     need = ((0x50, 20), (0x60, 24), (0x70, 28), (0x80, 60), (0x90, 92))
+    def layout(gd):
+        """__GXData's VCD / VAT layout from the CP writes of every function that reads __GXData: (what is proved, the readers)"""
+        seen = {}; gdi = []
+        for k, f in enumerate(funcs):
+            w = fw(f)
+            if not any(x >> 26 == 32 and ((x >> 16) & 31, sx16(x & 0xFFFF)) == gd for x in w):
+                continue
+            gdi.append(k)
+            R = {}; pv = pa = None; cp = False   # register -> ('c', imm) | ('gd',) | ('cp', reg) | ('off', d) | ('w', off)
+            for x in w:
+                op, rd, ra, rb, im = x >> 26, (x >> 21) & 31, (x >> 16) & 31, (x >> 11) & 31, x & 0xFFFF
+                s = sx16(im)
+                if (op == 18 and x & 1) or x == 0x4E800020:   # a call or a return: nothing survives
+                    R.clear(); pv = pa = None; cp = False; continue
+                if op in (16, 18):   # a branch inside the function: only the __GXData pointer survives (__GXSetVAT's loop)
+                    R = {r: v for r, v in R.items() if v[0] == 'gd'}; pv = pa = None; cp = False; continue
+                if op == 14:   # addi / li
+                    R[rd] = ('c', s) if ra == 0 else ('off', s) if s in (28, 60, 92) else ('cp', s) if s in (0x70, 0x80, 0x90) else None
+                    if R[rd] is None: del R[rd]
+                elif op == 24:   # ori rA,rS,UIMM
+                    if im in (0x70, 0x80, 0x90): R[ra] = ('cp', im)
+                    elif not (rd == ra and im == 0): R.pop(ra, None)
+                elif op == 32:   # lwz
+                    if (ra, s) == gd: R[rd] = ('gd',)
+                    elif R.get(ra) == ('gd',): R[rd] = ('w', s)
+                    else: R.pop(rd, None)
+                elif op == 31 and (x >> 1) & 0x3FF == 23:   # lwzx: __GXData + an indexed table base
+                    va, vb = R.get(ra), R.get(rb)
+                    o = vb[1] if va == ('gd',) and vb and vb[0] == 'off' else va[1] if vb == ('gd',) and va and va[0] == 'off' else None
+                    if o is None: R.pop(rd, None)
+                    else: R[rd] = ('w', o)
+                elif op == 38 and s == -32768:   # stb: a byte to the FIFO
+                    v = R.get(rd)
+                    if v == ('c', 0x08): cp = True   # the CP command byte
+                    elif v and v[0] == 'c' and v[1] in (0x50, 0x60): pv, pa, cp = v[1], None, False
+                    elif v and v[0] == 'cp': pa, pv, cp = v[1], None, False
+                    else:
+                        if not cp: pv = pa = None
+                        cp = False
+                elif op == 36 and s == -32768:   # stw: a word to the FIFO
+                    v = R.get(rd)
+                    if pv is not None and v and v[0] == 'w' and (pv, v[1]) in ((0x50, 20), (0x60, 24)):
+                        seen.setdefault((pv, v[1]), f.start)
+                    elif pa is not None and v and v[0] == 'w' and (pa, v[1]) in ((0x70, 28), (0x80, 60), (0x90, 92)):
+                        seen.setdefault((pa, v[1]), f.start)
+                    pv = pa = None
+                elif op in (15, 21, 25, 28, 34, 40, 42):
+                    R.pop(ra if op in (21, 25, 28) else rd, None)
+                elif op == 31:
+                    xo = (x >> 1) & 0x3FF
+                    if xo == 444 and rd == rb:   # mr rA,rS
+                        if rd in R: R[ra] = R[rd]
+                        else: R.pop(ra, None)
+                    elif xo in (444, 28, 316, 24, 536, 792, 60, 124, 412, 476, 922, 954): R.pop(ra, None)
+                    else: R.pop(rd, None)
+        return seen, gdi
+    if cands:
+        gb, si, cnt, gd = cands[0]
+        seen, gdi = layout(gd)
+    else:   # the game opens its draws itself: the core finds them in the stream. __GXData is the one slot with the whole layout
+        gb = None
+        slots = {}
+        for f in funcs:
+            w = fw(f)
+            if any(x >> 26 in (36, 38) and sx16(x & 0xFFFF) == -32768 for x in w):
+                for s in {((x >> 16) & 31, sx16(x & 0xFFFF)) for x in w if x >> 26 == 32 and ((x >> 16) & 31) in (2, 13)}:
+                    slots[s] = slots.get(s, 0) + 1
+        proved = [(s, *r) for s in slots if slots[s] >= 5 for r in (layout(s),) if all(n in r[0] for n in need)]
+        if len(proved) != 1:
+            sys.exit('GXBegin: 0 functions with the GXBegin shape, and %d small-data slots with the layout of __GXData; give a proven dgx.json instead' % len(proved))
+        gd, seen, gdi = proved[0]
     miss = ['CP %#x <- __GXData+%d' % n for n in need if n not in seen]
     if miss:
         sys.exit('__GXData layout: no proof in the game\'s code for ' + ', '.join(miss) + '; give a proven dgx.json instead')
     out = {'symbols': os.path.basename(a.symbols)} if a.symbols else {}
-    out['GXBegin'] = '%08X' % gb.start
-    out['GXBegin_sth'] = '%08X' % (gb.start + 4 * si)
-    out['GXBegin_count_reg'] = cnt
+    if gb:
+        out['GXBegin'] = '%08X' % gb.start
+        out['GXBegin_sth'] = '%08X' % (gb.start + 4 * si)
+        out['GXBegin_count_reg'] = cnt
     out['gxdata'] = [gd[0], gd[1]]
     out['natives'] = 'skipped (no reference; not used by the Nimbus Lifter)'
     out['layout_checked'] = ['VCD@%08X: CP 0x50 <- __GXData+20, CP 0x60 <- __GXData+24' % seen[(0x50, 20)],
                              'VAT@%08X: CP 0x70+i <- __GXData+28+4i, CP 0x80+i <- __GXData+60+4i, CP 0x90+i <- __GXData+92+4i' % seen[(0x70, 28)]]
     GS = syms(a.symbols) if a.symbols else {}
-    k0 = [k for k, f in enumerate(funcs) if f.start == gb.start][0]
+    core = gb.start if gb else seen[(0x50, 20)]
+    k0 = [k for k, f in enumerate(funcs) if f.start == core][0]
     run = []
-    for k in gdi:   # the run of __GXData readers that holds GXBegin
+    for k in gdi:   # the run of __GXData readers that holds GXBegin (without one: the function that sends the vertex format)
         if not run or k - run[-1][-1] > 40: run.append([k])
         else: run[-1].append(k)
     run = next((r for r in run if r[0] <= k0 <= r[-1]), None)
@@ -208,8 +229,10 @@ def no_reference():
     elif run:
         lo, hi = funcs[run[0]].start, funcs[run[-1]].end
     else:
-        sys.exit('gx_lib: GXBegin is not inside a run of __GXData-reading functions')
-    if not lo <= gb.start < gb.start + 4 * si < hi:
+        sys.exit('gx_lib: %08X is not inside a run of __GXData-reading functions' % core)
+    if not gb:
+        out.update(GXBegin='%08X' % lo, GXBegin_sth='%08X' % (lo + 4), GXBegin_external=True, own_draws=True)   # nothing to hook
+    elif not lo <= gb.start < gb.start + 4 * si < hi:
         sys.exit('gx_lib %08X..%08X does not hold GXBegin and its header store' % (lo, hi))
     out['gx_lib'] = ['%08X' % lo, '%08X' % hi]
     starts = {f.start: f for f in funcs}
@@ -222,7 +245,7 @@ def no_reference():
         for i, x in enumerate(w):
             if x >> 26 == 18 and x & 3 == 1:   # bl
                 t = (f.start + 4 * i + sx26(x & 0x3FFFFFC)) & 0xFFFFFFFF
-                if t == gb.start: opened = True
+                if gb and t == gb.start: opened = True
                 elif opened and lo <= t < hi and t in starts and any(fifo(y) for y in fw(starts[t])):
                     skip.add(t)   # called inside an open draw to write its vertices (GXDrawCube -> GXDrawCubeFace)
             if fifo(x):
