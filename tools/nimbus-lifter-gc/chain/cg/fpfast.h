@@ -8,6 +8,15 @@
    The code is compiled without -frounding-math, so gcc folds as if rounding were to nearest; values it
    could know at compile time (the NI-flushed zeros) are hidden behind empty asm statements. */
 #define CGF_AI static inline __attribute__((always_inline))
+#ifndef NIMBUS_FP_BARRIER
+#if defined(__x86_64__) || defined(__i386__)
+#define NIMBUS_FP_BARRIER(v) __asm__("" : "+x"(v))
+#elif defined(__aarch64__)
+#define NIMBUS_FP_BARRIER(v) __asm__("" : "+w"(v))
+#else
+#define NIMBUS_FP_BARRIER(v) __asm__("" : "+g"(v))
+#endif
+#endif
 
 /* single_result_nostatus() (cpu.c, play mode) on a value: 1 = *out set, 0 = v is Inf/NaN.
    2^-126 <= |v| < Inf: (f32)v. force_single's NI flush cannot apply there: rounding is monotonic and
@@ -23,7 +32,7 @@ CGF_AI int cgf_round_single(const CPUState* cpu, f64 v, f64* out) {
     if (cpu->fpscr & 0x4u) {
         /* the flushed zero goes through an empty asm: gcc folds e.g. x - fabs(z) -> x for a known zero z,
            which is only right under round-to-nearest (FPSCR RN=3: +0 - +0 = -0) */
-        f64 z = cg_val(b & 0x8000000000000000ull); __asm__("" : "+x"(z)); *out = z; return 1;
+        f64 z = cg_val(b & 0x8000000000000000ull); NIMBUS_FP_BARRIER(z); *out = z; return 1;
     }
     *out = (f64)(f32)v; return 1;
 }
@@ -65,6 +74,8 @@ CGF_AI bool cgfv_fma(CPUState* cpu, f64 a, f64 c, f64 b, bool single, bool subtr
                 return ppc_fma_ool(cpu, a, c, b, single, subtract, negative, output);
             r = (f64)(f32)r;
         }
+        /* AArch64 selects -fma() as fnmadd, which gives +0 on an exact zero where PowerPC and x86 give -0 */
+        NIMBUS_FP_BARRIER(r);
         *output = negative ? -r : r;
         return true;
     }
@@ -89,6 +100,7 @@ CGF_AI bool cgf_fma(CPUState* cpu, f64 a, f64 c, f64 b, bool single, bool subtra
                         return ppc_fma_ool(cpu, a, c, b, single, subtract, negative, output);
                     r = (f64)(f32)r;
                 }
+                NIMBUS_FP_BARRIER(r);
                 *output = negative ? -r : r;
                 return true;
             }

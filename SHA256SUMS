@@ -283,7 +283,7 @@ eb500f1df1d12582b7469324582f46ac68dc64219dc2d4cf2b36215831001fd0  tools/nimbus-l
 d2e95b9f075e029e4df1da037a5ec8d94f65de9ac24441de3755b41e9ae06f94  tools/nimbus-lifter-gc/chain/cg/fastmem_rt.c
 9d2366dc6e4c239de01e8313c4b2750a4d323e5bd3ce6a3b564f5db7c4188c80  tools/nimbus-lifter-gc/chain/cg/fmatie.py
 9797c6883c6be836ccb221b38b185ef1f89404b7fccac03e47b077e6e5da9f6e  tools/nimbus-lifter-gc/chain/cg/fmb.py
-0ed315b6d19d1ce55825a1a81cc5d8f31764b722413d71fae76c805825ae9c23  tools/nimbus-lifter-gc/chain/cg/fpfast.h
+2d105d866bd37ac5805338a58468f0447b26e7784b27c767f32b72780a7c7b75  tools/nimbus-lifter-gc/chain/cg/fpfast.h
 757b8c4588377c47631682c9e3caf820f21fcd538952f8833eb7ab38e72aa4ae  tools/nimbus-lifter-gc/chain/cg/fpfast.py
 3f0d832ec574b459e20331cbdd5db7649b302c78eb2a0e8cb04085775102a9a2  tools/nimbus-lifter-gc/chain/cg/gpbatch.py
 1b27dad27b821ee977456d556e1ecbec0116fe4ac0c7a0b28605be4e8d9272ad  tools/nimbus-lifter-gc/chain/cg/inlguard.py
