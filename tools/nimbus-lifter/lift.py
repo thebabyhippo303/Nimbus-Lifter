@@ -2,6 +2,7 @@
 # Copyright (c) 2026 The Nimbus Project. All rights reserved.
 """Generate portable C from a GC, GBA, PSP or PS2 binary and optional data-only profile."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import re
@@ -18,6 +19,7 @@ sys.path.insert(0, str(HERE))
 from native import compile_module, prepare_sources, digest
 from media import unpack
 from profile_io import Profile, TARGETS, number, array, words
+import relocatable
 
 TOOLS = HERE.parent
 
@@ -218,10 +220,15 @@ def gc_image(p, spec, i, out, tool, args, root):
     image is lifted on its own and its objects are linked into the main module
     with every symbol it defines renamed to prefix + name, so images that load
     at the same address (menu.rel and battle.rel) live side by side and a host
-    finds each by its prefix (rel5_nimbus_get_module)."""
-    if (not isinstance(spec, dict) or set(spec) - {'member', 'file', 'profile', 'prefix'}
+    finds each by its prefix (rel5_nimbus_get_module). With "relocatable": true
+    the profile gives no address, and the module runs wherever the game links it
+    (relocatable.py)."""
+    if (not isinstance(spec, dict) or set(spec) - {'member', 'file', 'profile', 'prefix', 'relocatable', 'found_in'}
             or ('member' in spec) == ('file' in spec) or 'profile' not in spec or 'prefix' not in spec):
         raise ValueError('each image needs profile, prefix and one of member or file')
+    movable = spec.get('relocatable', False)
+    if type(movable) is not bool:
+        raise ValueError('relocatable is true or false')
     prefix = spec['prefix']
     if not isinstance(prefix, str) or not re.fullmatch(r'[a-z][a-z0-9]{0,15}_', prefix):
         raise ValueError('an image prefix is lower case letters and digits ending in _, e.g. rel5_')
@@ -244,13 +251,41 @@ def gc_image(p, spec, i, out, tool, args, root):
     sub = Profile(SimpleNamespace(profile=p.file(spec['profile'], f'images[{i}].profile'), input=path, target='gc'))
     if 'images' in sub.options:
         raise ValueError('an image cannot hold images')
+    if movable:
+        if {'rel_base', 'rel_bss', 'rel_imports'} & set(sub.options):
+            raise ValueError('a relocatable image has no address in its profile, and none of other modules')
+        sub.options.update(rel_base=relocatable.CODE, rel_bss=relocatable.BSS)
+    with path.open('rb') as f:
+        header = f.read(0x40)
+    if 'rel_base' not in sub.options or len(header) != 0x40:
+        raise ValueError(f'{path.name}: an image needs rel_base, or relocatable')
+    base = number(sub.options['rel_base'])
+    module_id, bss_size = struct.unpack_from('>I', header)[0], struct.unpack_from('>I', header, 0x20)[0]
+    bss = number(sub.options['rel_bss']) if 'rel_bss' in sub.options else None
     src = folder / 'source'
     src.mkdir()
     units, metrics = powerpc(sub, tool, src, args)
     sub.verify_inputs()
+    if movable:
+        metrics['movable_addresses'] = relocatable.apply(src, base, path.stat().st_size, relocatable.BSS, bss_size)
     plan = prepare_sources('gc', sub.id, units, root / 'runtime', src)
-    return dict(prefix=prefix, id=sub.id, plan=plan, source=src, metrics=metrics,
-                member=spec.get('member'), input_sha256=sub.sha, inputs=sub.files)
+    # what a host needs to know to run it: ID:ADDRESS:BSS:PREFIX, or ID:any:ADDRESS:PREFIX
+    place = f'{module_id}:any:{base:#010x}:{prefix}' if movable else f'{module_id}:{base:#010x}:{bss or 0:#010x}:{prefix}'
+    return dict(prefix=prefix, id=sub.id, plan=plan, source=src, metrics=metrics, module_id=module_id, place=place,
+                member=spec.get('member') or spec.get('found_in'), input_sha256=sub.sha, inputs=sub.files)
+
+
+def all_modules(p, out):
+    """"modules": "all": every REL module on the disc becomes a relocatable image."""
+    from modules import find, write_images
+    if p.media == p.input:
+        raise ValueError('modules: all needs a disc as the main input')
+    found, problems = find(p.media)
+    if problems:
+        raise ValueError('modules: ' + '; '.join(problems[:3]))
+    folder = out / 'modules'
+    folder.mkdir()
+    return write_images(found, folder, p.file(p.options['gx_profile'], 'modules.gx_profile') if 'gx_profile' in p.options else None)
 
 
 def gba(p, tool, dst, args):
@@ -328,6 +363,10 @@ def main(argv=None):
             base['extracted'] = str(p.input.relative_to(out))
         base['image_sha256'] = image_hash
         images = array(p.options.pop('images', []), 'images') if p.target == 'gc' else []
+        if p.options.get('modules') is not None:
+            if p.options.pop('modules') != 'all' or images:
+                raise ValueError('modules is "all", and leaves nothing for images')
+            images = all_modules(p, out)
         direct_calls = p.flag('direct_calls', True) if p.target == 'gc' else False
         fn = {'psp':psp,'ps2':ps2,'gc':powerpc,'gba':gba}[p.target]
         units, metrics = fn(p,tool,src,args)
@@ -343,9 +382,14 @@ def main(argv=None):
         base.update(build_description='source/build.json', build_sha256=digest(src/'build.json'),
                     compilation_units=len(plan['units']),
                     source_manifest_sha256=digest(src/'SOURCE-SHA256SUMS'))
-        extra = [gc_image(p, spec, i, out, tool, args, root) for i, spec in enumerate(images)]
+        # many modules: side by side, each with one job, instead of one after the other
+        side = min(len(images), args.jobs) if len(images) > 2 else 1
+        each = SimpleNamespace(**{**vars(args), 'jobs': max(1, args.jobs // side)})
+        with ThreadPoolExecutor(max_workers=side) as pool:
+            extra = list(pool.map(lambda row: gc_image(p, row[1], row[0], out, tool, each, root), enumerate(images)))
         if extra:
-            base['images'] = [dict(prefix=e['prefix'], id=e['id'], member=e['member'], input_sha256=e['input_sha256'],
+            base['images'] = [dict(prefix=e['prefix'], id=e['id'], module_id=e['module_id'], place=e['place'],
+                                   member=e['member'], input_sha256=e['input_sha256'],
                                    inputs=e['inputs'], metrics=e['metrics'], compilation_units=len(e['plan']['units']),
                                    source=str(e['source'].relative_to(out)),
                                    source_manifest_sha256=digest(e['source']/'SOURCE-SHA256SUMS')) for e in extra]
