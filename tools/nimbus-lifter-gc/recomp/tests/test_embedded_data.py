@@ -1,4 +1,6 @@
 # Copyright (c) 2026 The Nimbus Project. All rights reserved.
+import contextlib
+import io
 import unittest
 from recomp.backend import chain_print
 from recomp.frontend import dol
@@ -28,6 +30,18 @@ class EmbeddedDataTests(unittest.TestCase):
         image,region=self.image(LI,CONSTANT,BLR)
         with self.assertRaisesRegex(ValueError,'unknown PowerPC opcode at 80001004'):
             chain_print.check_entries(image,(region,))
+    def test_reached_zero_word_is_a_halt(self):
+        image,region=self.image(LI,0,BLR)
+        with contextlib.redirect_stderr(io.StringIO()) as log:
+            self.assertEqual(chain_print.check_entries(image,(region,)),2)   # the walk ends at the zero word
+        self.assertIn('80001004',log.getvalue())
+        text=chain_print.emit(build(image,region,native_system=True,unknown_is_data=True))
+        self.assertIn('__builtin_trap();',text.split('label_80001004:')[1].split('label_80001008:')[0])
+        with contextlib.redirect_stderr(io.StringIO()) as listed:          # listing it changes nothing but the note
+            self.assertEqual(chain_print.check_entries(image,(region,),['80001004:00000000']),2)
+        self.assertEqual(listed.getvalue(),'')
+        with self.assertRaisesRegex(ValueError,'holds 00000000'):
+            chain_print.check_entries(image,(region,),['80001004:FFFFAE40'])
     def test_other_callers_keep_the_refusal(self):
         image,region=self.image(LI,BLR,CONSTANT)
         with self.assertRaisesRegex(ValueError,'unsupported PowerPC instruction'):

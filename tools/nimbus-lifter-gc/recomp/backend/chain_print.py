@@ -366,16 +366,20 @@ def check_entries(image, regions, known_stops=()):
 
     Text includes padding, pointer tables and strings. A tentative discovery
     range after a return or a data pointer alone is not an execution edge.
-    A reachable unknown, including a zero word or a branch into another tile,
-    must fail. Unreachable embedded data stays identified in the manifest.
+    A reachable unknown, including a branch into another tile, must fail, with one
+    exception: an all-zero word. The architecture guarantees it is an illegal
+    instruction, so the console stops there; the walk ends, the word is written as a
+    trap and its address is reported on stderr. Unreachable embedded data stays identified in the manifest.
     That includes a word outside the instruction set (a constant in read-only data
     linked into text): it is written as data that traps, never as an instruction.
     A known stop (ADDR:WORD from the game's profile) is an exact word the console itself stops on: the walk
     ends there, the word must be the one named, and every listed stop must be reached.
     """
     import struct
+    import sys
     from ..frontend.decode import decode
     sections = image.text
+    halts = set()
     stops = {int(a, 16): int(w, 16) for a, w in (s.split(':') for s in known_stops)}
     reached = set()
     seen = set()
@@ -394,6 +398,9 @@ def check_entries(image, regions, known_stops=()):
                     raise ValueError(f'known stop at {pc:08X} holds {word:08X}, not {stops[pc]:08X}')
                 reached.add(pc)
                 break
+            if word == 0:
+                halts.add(pc)
+                break
             ins = decode(word,pc)
             if ins.name == 'unknown':
                 raise ValueError(f'unknown PowerPC opcode at {pc:08X} ({ins.word:08X})')
@@ -403,6 +410,8 @@ def check_entries(image, regions, known_stops=()):
                     (ins.name in ('bc','bclr','bcctr') and (ins.d & 20) == 20))):
                 break
             pc += 4
+    if halts:
+        print('note: all-zero words the game can reach, written as halts: ' + ' '.join(f'{a:08X}' for a in sorted(halts)), file=sys.stderr)
     if set(stops) - reached:
         raise ValueError('known stops never reached: ' + ' '.join(f'{a:08X}' for a in sorted(set(stops) - reached)))
     return len(seen)
