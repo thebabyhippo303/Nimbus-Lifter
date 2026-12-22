@@ -203,13 +203,20 @@ static void guest_store(NimbusCPU* cpu, u32 addr, u32 size, u64 value) {
     store_be(place.host, size, value);
 }
 
+unsigned char* sagas_lcache; /* the host's locked-cache memory, or NULL (nimbus_cpu.h) */
+
 /* The exported slow paths stay real calls: inlining them into recompiled code at link time grew a core's .text by
    2.8% for code that rarely runs. */
 #define SLOW_PATHS(bits)                                                                                                \
     __attribute__((noinline)) u##bits nimbus_ppc_mem_read##bits##_slow(NimbusCPU* cpu, u32 addr) {                     \
+        if (NIMBUS_LCACHE_OFF(addr, (bits) / 8)) return (u##bits)load_be(sagas_lcache + (addr - NIMBUS_LCACHE_BASE), (bits) / 8); \
         return (u##bits)guest_load(cpu, addr, (bits) / 8);                                                              \
     }                                                                                                                   \
     __attribute__((noinline)) void nimbus_ppc_mem_write##bits##_slow(NimbusCPU* cpu, u32 addr, u##bits value) {        \
+        if (NIMBUS_LCACHE_OFF(addr, (bits) / 8)) {                                                                      \
+            store_be(sagas_lcache + (addr - NIMBUS_LCACHE_BASE), (bits) / 8, value);                                    \
+            return;                                                                                                     \
+        }                                                                                                               \
         guest_store(cpu, addr, (bits) / 8, value);                                                                      \
     }
 SLOW_PATHS(64)

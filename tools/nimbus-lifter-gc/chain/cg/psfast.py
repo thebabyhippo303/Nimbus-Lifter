@@ -64,6 +64,7 @@ class Region:
         self.pc = None          # the last ctx->pc store not written
         self.gq = set()         # (kind, gqr, indexed) tested in this region: q_T names the result
         self.used = set()
+        self.single = set()     # locals known to hold a rounded single: the multiplier rounding leaves them unchanged
 
     def field(self, name):
         return {'G': 'ctx->gpr', 'F': 'ctx->fpr', 'P': 'ctx->ps1'}[name[2]] + '[%s]' % name[3:]
@@ -95,6 +96,7 @@ class Region:
     def wrote(self, *names):
         for n in names:
             self.held[n] = True; self.used.add(n)
+            self.single.discard(n)
 
     def rename(self, line):
         return REG.sub(lambda m: q(m.group(1), m.group(2)), line)
@@ -134,12 +136,13 @@ def arith(r, name, args, out):
     if name in ('ps_add_op', 'ps_sub_op', 'ps_mul_op'):
         x, y = a[1], a[2]
         r.need([F(x), P(x), F(y), P(y)], out)
-        call = 'nimbus_fp_%s(%s, %s, %s, %s, &t0, &t1, &c);' % (name[:-3], F(x), P(x), F(y), P(y))
+        s = '_s' if name == 'ps_mul_op' and {F(y), P(y)} <= r.single else ''
+        call = 'nimbus_fp_%s%s(%s, %s, %s, %s, &t0, &t1, &c);' % (name[:-3], s, F(x), P(x), F(y), P(y))
     elif name in ('ps_muls0', 'ps_muls1'):
         x, c = a[1], a[2]
         m = F(c) if name == 'ps_muls0' else P(c)
         r.need([F(x), P(x), m], out)
-        call = 'nimbus_fp_ps_muls0(%s, %s, %s, &t0, &t1, &c);' % (F(x), P(x), m)
+        call = 'nimbus_fp_ps_muls0%s(%s, %s, %s, &t0, &t1, &c);' % ('_s' if m in r.single else '', F(x), P(x), m)
     elif name in ('ps_madd_op', 'ps_madds0', 'ps_madds1'):
         x, c, b = a[1], a[2], a[3]
         if name == 'ps_madd_op':
@@ -150,7 +153,7 @@ def arith(r, name, args, out):
         r.need([F(x), P(x), c0, c1, F(b), P(b)], out)
         if not r.fs:
             out.append('    q_S = ctx->fpscr;'); r.fs = True
-        call = 'nimbus_fp_ps_madd(q_S, %s, %s, %s, %s, %s, %s, %d, %d, &t0, &t1, &c);' % (F(x), P(x), c0, c1, F(b), P(b), sub, neg)
+        call = 'nimbus_fp_ps_madd%s(q_S, %s, %s, %s, %s, %s, %s, %d, %d, &t0, &t1, &c);' % ('_s' if {c0, c1} <= r.single else '', F(x), P(x), c0, c1, F(b), P(b), sub, neg)
     else:   # ps_sum0, ps_sum1: lane 0 = a0 + b1, lane 1 = c1; lane 0 = c0, lane 1 = a0 + b1
         x, c, b = a[1], a[2], a[3]
         keep = P(c) if name == 'ps_sum0' else F(c)
@@ -158,7 +161,7 @@ def arith(r, name, args, out):
         s = 'nimbus_lane2(%s, %s, %s + %s)' % (F(x), P(b), F(x), P(b))
         call = 'nimbus_fp_store_pair_values(%s, %s, &t0, &t1, &c);' % ((s, keep) if name == 'ps_sum0' else (keep, s))
     out.append('    { f64 t0, t1; u32 c; %s %s = t0; %s = t1; q_L = t0; }' % (call, F(d), P(d)))
-    r.wrote(F(d), P(d)); r.cls = True
+    r.wrote(F(d), P(d)); r.single |= {F(d), P(d)}; r.cls = True
 
 
 def psq(r, group, m, out):
@@ -180,14 +183,14 @@ def psq(r, group, m, out):
     out.append('        u32 ea = %s;' % r.rename(ea))
     st = r.stores()     # what the slow path sees: every newer value, and the destination as it was
     if kind == 'load':
-        one = '1.0' if w == 'true' else 'CGPS_LOADF(ctx, ea + 4u)'
-        out.append('        if (__builtin_expect(%s && !(ea & 3u), 1)) { %s = CGPS_LOADF(ctx, ea); %s = %s; }' % (T, F, P, one))
+        get = '%s = CGPS_LOADF(ctx, ea); %s = 1.0;' % (F, P) if w == 'true' else 'cgps_loadf2(ctx, ea, &%s, &%s);' % (F, P)
+        out.append('        if (__builtin_expect(%s && !(ea & 3u), 1)) { %s }' % (T, get))
         out.append('        else if (!cgps_load(ctx, ea, %s, %s, %s, &%s, &%s)) {' % (w, gq, ix, F, P))
         out.append('            %s ctx->pc = %s; nimbus_ppc_psq_load(ctx, %s, ea, %s, %s, %s, %s); %s = ctx->fpr[%s]; %s = ctx->ps1[%s];' % (st, cia, s, w, gq, ix, cia, F, s, P, s))
-        r.wrote(F, P)
+        r.wrote(F, P); r.single |= {F, P}   # every psq_l type gives singles (1.0 for a missing lane)
     else:
-        two = '' if w == 'true' else ' CGPS_STOREF(ctx, ea + 4u, %s);' % P
-        out.append('        if (__builtin_expect(%s && !(ea & 3u), 1)) { CGPS_STOREF(ctx, ea, %s);%s }' % (T, F, two))
+        put = 'CGPS_STOREF(ctx, ea, %s);' % F if w == 'true' else 'cgps_storef2(ctx, ea, %s, %s);' % (F, P)
+        out.append('        if (__builtin_expect(%s && !(ea & 3u), 1)) { %s }' % (T, put))
         out.append('        else if (!cgps_store(ctx, ea, %s, %s, %s, %s, %s)) {' % (w, gq, ix, F, '0.0' if w == 'true' else P))
         out.append('            %s ctx->pc = %s; nimbus_ppc_psq_store(ctx, %s, ea, %s, %s, %s, %s);' % (st, cia, s, w, gq, ix, cia))
     out.append('        }')

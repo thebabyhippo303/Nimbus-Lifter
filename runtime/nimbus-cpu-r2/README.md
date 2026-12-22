@@ -18,7 +18,7 @@ code is rewritten from the hardware definitions (IBM 750CL User's Manual; PowerP
 | `include/cpu/nimbus_types.h`, `include/common/types.h` | legacy paths and names for the scalar helpers |
 | `src/nimbus_cpu.c` | the out-of-line half |
 | `src/nimbus_estimates.inc` | the fres/frsqrte segment data (measured; see below) |
-| `tests/` | `difftest.c` (bit-exact harness), `wrap.c`, `abi_layout.c`, `gen_estimates.c`, `host_syms.c`, prelude tests |
+| `tests/` | `difftest.c` (bit-exact harness), `wrap.c`, `abi_layout.c`, `gen_estimates.c`, `host_syms.c`, `test_ps_pairs.c` (two-lane paired singles against the lane-by-lane rules), `test_lcache.c`, prelude tests |
 
 The full rename map is `~/nimbus/notes/nimbus-cpu-rename-map.json`, generated from the shim, which implements it.
 
@@ -29,7 +29,7 @@ The full rename map is `~/nimbus/notes/nimbus-cpu-rename-map.json`, generated fr
 - **Link names.** A core built on r2 exports `nimbus_ppc_*`. Nimbus Host host-n4 and later look up `nimbus_ppc_X`
   first and `ppc_X` second, so older cores keep working.
 - **Host-shared symbols** keep their names: `sagas_gp_buf`, `sagas_gp_n`, `sagas_gp_direct`, `sagas_vmem`,
-  `sagas_fm_dep` and the `cg_extable` section. The fastmem asm contract (`NIMBUS_FM_LOAD` / `NIMBUS_FM_STORE`
+  `sagas_lcache` (the locked cache as flat memory; NULL sends those accesses to the MMIO hooks), `sagas_fm_dep` and the `cg_extable` section. The fastmem asm contract (`NIMBUS_FM_LOAD` / `NIMBUS_FM_STORE`
   operands `[v] [b] [a]`, label `slow`) is unchanged.
 - **Changed signature:** `nimbus_psq_quantize(value, type, scale)` returns the element bits. The older bounds form
   is `nimbus_psq_saturate(value, lo, hi, scale)`, which the legacy alias `sagas_psq_quantize` maps to.

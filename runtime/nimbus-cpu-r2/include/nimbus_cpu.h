@@ -316,6 +316,14 @@ extern unsigned char* sagas_vmem;
 #define NIMBUS_VMEM_SIZE 0x02000000u
 #define NIMBUS_VMEM_OFF(addr, n) ((u32)((addr) - NIMBUS_VMEM_BASE) <= NIMBUS_VMEM_SIZE - (n) && sagas_vmem)
 
+/* The locked half of the L1 data cache, 16 KiB of scratch memory at 0xE0000000 (LCEnable; video decoders write their
+   pixels through it). A host that keeps it as flat memory publishes the address in sagas_lcache, and the slow paths
+   reach it directly; NULL (a host that does not know the symbol) sends every access to the MMIO hooks. */
+extern unsigned char* sagas_lcache;
+#define NIMBUS_LCACHE_BASE 0xE0000000u
+#define NIMBUS_LCACHE_SIZE 0x4000u
+#define NIMBUS_LCACHE_OFF(addr, n) ((u32)((addr) - NIMBUS_LCACHE_BASE) <= NIMBUS_LCACHE_SIZE - (n) && sagas_lcache)
+
 /* hardware registers: 0xCC000000 and the views of it (0x0C.., 0x4C.., 0x8C..) */
 #define NIMBUS_IS_IO(addr) ((((addr) >> 24) | 0xC0u) == 0xCCu)
 /* The embedded frame buffer window, 0xC8000000, and its views (0x08.., 0x48.., 0x88..): the CPU's peeks and pokes of the
