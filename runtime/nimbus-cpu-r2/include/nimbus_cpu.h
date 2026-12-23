@@ -23,9 +23,18 @@
 #define NIMBUS_LIKELY(x) __builtin_expect(!!(x), 1)
 #define NIMBUS_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define NIMBUS_INLINE inline __attribute__((always_inline))
-#if defined(__clang__) && (defined(__x86_64__) || defined(__aarch64__))
+/* A rarely taken call that keeps every register of its caller, so the hot code around it spills nothing.
+   On x86-64, clang (seen with 20 and 21) restores the 256-bit registers in such a function and then puts a vzeroupper
+   in front of the return, which clears the upper half of all of them: guest registers the caller kept there became
+   zero. The tuning for a processor that wants no vzeroupper takes the instruction away and changes no result. */
+#if defined(__clang__) && defined(__x86_64__)
+#define NIMBUS_KEEPS_REGISTERS preserve_all, target("tune=knl")
+#define NIMBUS_COLD_HELPER __attribute__((noinline, cold, unused, preserve_all, target("tune=knl")))
+#elif defined(__clang__) && defined(__aarch64__)
+#define NIMBUS_KEEPS_REGISTERS preserve_all
 #define NIMBUS_COLD_HELPER __attribute__((noinline, cold, unused, preserve_all))
 #else
+#define NIMBUS_KEEPS_REGISTERS cold
 #define NIMBUS_COLD_HELPER __attribute__((noinline, cold, unused))
 #endif
 
@@ -516,12 +525,12 @@ NIMBUS_FM_READ(8, u8, u32, NIMBUS_FM_LOW8)
    faults and the host emulates it (GP_TRY, then the same slow store). A compile-time constant
    FIFO or MMIO address still calls slow directly, with no runtime branch.
    NIMBUS_FM_PRESERVE_STORE keeps the runtime gather-pipe test and calls nimbus_fm_store_cold*
-   (preserve_all) for it, so the call does not spill the hot function. */
+   (NIMBUS_KEEPS_REGISTERS) for it, so the call does not spill the hot function. */
 #if defined(NIMBUS_FM_PRESERVE_STORE)
-__attribute__((preserve_all, cold, noinline)) void nimbus_fm_store_cold64(NimbusCPU*, u32, u64);
-__attribute__((preserve_all, cold, noinline)) void nimbus_fm_store_cold32(NimbusCPU*, u32, u32);
-__attribute__((preserve_all, cold, noinline)) void nimbus_fm_store_cold16(NimbusCPU*, u32, u16);
-__attribute__((preserve_all, cold, noinline)) void nimbus_fm_store_cold8(NimbusCPU*, u32, u8);
+__attribute__((NIMBUS_KEEPS_REGISTERS, cold, noinline)) void nimbus_fm_store_cold64(NimbusCPU*, u32, u64);
+__attribute__((NIMBUS_KEEPS_REGISTERS, cold, noinline)) void nimbus_fm_store_cold32(NimbusCPU*, u32, u32);
+__attribute__((NIMBUS_KEEPS_REGISTERS, cold, noinline)) void nimbus_fm_store_cold16(NimbusCPU*, u32, u16);
+__attribute__((NIMBUS_KEEPS_REGISTERS, cold, noinline)) void nimbus_fm_store_cold8(NimbusCPU*, u32, u8);
 #endif
 #if defined(NIMBUS_FM_NAKED_A64)
 /* one bit on the hot path: clear for every RAM view, set for the FIFO, MMIO, EFB and VMEM windows */

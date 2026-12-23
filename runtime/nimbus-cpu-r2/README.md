@@ -18,7 +18,7 @@ code is rewritten from the hardware definitions (IBM 750CL User's Manual; PowerP
 | `include/cpu/nimbus_types.h`, `include/common/types.h` | legacy paths and names for the scalar helpers |
 | `src/nimbus_cpu.c` | the out-of-line half |
 | `src/nimbus_estimates.inc` | the fres/frsqrte segment data (measured; see below) |
-| `tests/` | `difftest.c` (bit-exact harness), `wrap.c`, `abi_layout.c`, `gen_estimates.c`, `host_syms.c`, `test_ps_pairs.c` (two-lane paired singles against the lane-by-lane rules), `test_lcache.c`, prelude tests |
+| `tests/` | `difftest.c` (bit-exact harness), `wrap.c`, `abi_layout.c`, `gen_estimates.c`, `host_syms.c`, `test_ps_pairs.c` (two-lane paired singles against the lane-by-lane rules), `test_lcache.c`, `test_cold_helpers.c` (a rare helper keeps the full 256-bit registers of its caller), prelude tests |
 
 The full rename map is `~/nimbus/notes/nimbus-cpu-rename-map.json`, generated from the shim, which implements it.
 

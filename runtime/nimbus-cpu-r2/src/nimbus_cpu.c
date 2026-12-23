@@ -233,11 +233,11 @@ SLOW_PATHS(8)
 #else
 #define NIMBUS_FM_COLD_NOT_GP(bits)
 #endif
-/* The gather-pipe side of a fastmem store. preserve_all so the hot caller keeps its registers. The exported
+/* The gather-pipe side of a fastmem store. NIMBUS_KEEPS_REGISTERS so the hot caller keeps them. The exported
    nimbus_ppc_mem_write*_slow symbols stay the normal ABI: the host calls those. */
 #define PRESERVE_STORE(bits)                                                                                            \
-    __attribute__((noinline, cold, preserve_all)) void nimbus_fm_store_cold##bits(NimbusCPU* cpu, u32 addr,             \
-                                                                                  u##bits value) {                      \
+    __attribute__((noinline, cold, NIMBUS_KEEPS_REGISTERS)) void nimbus_fm_store_cold##bits(                            \
+        NimbusCPU* cpu, u32 addr, u##bits value) {                                                                      \
         NIMBUS_FM_COLD_NOT_GP(bits)                                                                                     \
         const u##bits guest_order = NIMBUS_BE##bits(value);                                                             \
         NIMBUS_GP_TRY(addr, (bits) / 8, guest_order)                                                                    \
