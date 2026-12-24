@@ -146,7 +146,8 @@ def arith(r, name, args, out):
     elif name in ('ps_madd_op', 'ps_madds0', 'ps_madds1'):
         x, c, b = a[1], a[2], a[3]
         if name == 'ps_madd_op':
-            c0, c1, sub, neg = F(c), P(c), int(a[4] == 'true'), int(a[5] == 'true')
+            # the flags come as false / true or, from the chain printer (ps_nmadd), as 0x0u / 0x1u
+            c0, c1, sub, neg = F(c), P(c), *(int(x not in ('false', '0')) for x in a[4:6])
         else:
             c0 = c1 = F(c) if name == 'ps_madds0' else P(c)
             sub = neg = 0

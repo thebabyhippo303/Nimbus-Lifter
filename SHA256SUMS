@@ -294,7 +294,7 @@ d4c873f4e82b9d3c81e53d7d35292b3646fcfdec5f87b1a8f94a7e695d7f4585  tools/nimbus-l
 1a4fd577b55e309b7c566405faa01dc7b73fea5216dc204739813e97eee642a3  tools/nimbus-lifter-gc/chain/cg/mk_c17g_hdr.py
 21b2f068dbe0e2a37c8a4cbd5a60fefe350463b88df1df092eb0da32bc12cfaf  tools/nimbus-lifter-gc/chain/cg/mmiofirst.py
 f9033cb1647761046e89b276afefd4452167ea063d145af8c81724332d63d9ba  tools/nimbus-lifter-gc/chain/cg/par.py
-19c97dbb6c2be3dcd811a2342395c2a26b56284455827254dd6ae0db6af2ce1d  tools/nimbus-lifter-gc/chain/cg/psfast.py
+a82b4128dbc8bdea63bb7d38d3fa0d9d837fffc76877a393cc16017b8a21aca6  tools/nimbus-lifter-gc/chain/cg/psfast.py
 cdf45531bfca08c2f0aac69d6e51fcc83b117fbf89584b119dd5a3c5f81f1ba7  tools/nimbus-lifter-gc/chain/cg/regalloc.py
 6fd540191e729e922fd6a222f24113a8bc58c8b975bd466fd98f262232cd0814  tools/nimbus-lifter-gc/chain/cg/summary.py
 b8dbb9405c03bae824a0477f573c2151e561b8ef94134ad163dd0cdb3c776ab8  tools/nimbus-lifter-gc/chain/cut_scene.sh
@@ -592,6 +592,7 @@ d0d8154d8c11bad4207eb70303deaedfae740eb80962a48a4d44aa9a9ada489f  tools/nimbus-l
 3480e828eaed80ae54989371885ae8173bcec51f63d065671cf4ab63340b251e  tools/nimbus-lifter-gc/recomp/tests/test_promote.py
 6a40bb431fd03ffb054042a94970f930ceeb610927a7d5a1480a0b763c79b389  tools/nimbus-lifter-gc/recomp/tests/test_promote_selective.py
 24c777ea96ed0261c9f336eb8a527c21eccf829ecdb4f3c3e319ec3ed7e3e15e  tools/nimbus-lifter-gc/recomp/tests/test_promote_state.py
+e9a49fd28b99b61c18620ef85ace4fcb39d79a1bbd8a30c0890bfd56af5fddd1  tools/nimbus-lifter-gc/recomp/tests/test_psfast.py
 864f2369c6d0062446bad6768eb8c4a21b2137914695f016bb747504f77c7716  tools/nimbus-lifter-gc/recomp/tests/test_raw_body_parity.py
 54712d6cf2755ebff897f8b5f8643178cbede62ef34267549f590f5ddf4fe84e  tools/nimbus-lifter-gc/recomp/tests/test_regalloc_nimbus.py
 a4b6545ab94ec3085925b3761e23065eb8d72458f011fb21a5e98b84540637f5  tools/nimbus-lifter-gc/recomp/tests/test_rel.py
